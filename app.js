@@ -8381,7 +8381,7 @@ async function generateClientSidePDF(element, filename) {
   // Márgenes calibrados: Arriba: 6mm, Izquierda: 15mm, Abajo: 6mm, Derecha: 15mm
   // Proporciona máxima holgura vertical para que los cargos y puestos de las firmas inferiores nunca se corten.
   const opt = {
-    margin: [6, 15, 6, 15],
+    margin: [8, 15, 8, 15],
     filename: filename,
     image: { type: 'jpeg', quality: 0.98 },
     html2canvas: {
