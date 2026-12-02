@@ -282,7 +282,7 @@ select[data-combobox-hidden="true"] {
 @media print {
   @page {
     size: letter portrait;
-    margin: 8mm 12mm 8mm 12mm;
+    margin: 10mm 12mm 10mm 12mm;
   }
 
   body {
