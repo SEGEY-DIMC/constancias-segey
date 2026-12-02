@@ -6852,10 +6852,10 @@ function handleTipoMovimientoChange() {
       if (a2Nom) { a2Nom.required = false; a2Nom.value = ''; }
       if (a2Car) a2Car.value = '';
 
-      // En Cambio de Dependencia Jerárquica: Se muestran Testigo (1) y Testigo (2) (5 firmas en total)
-      if (contTestigo2) contTestigo2.classList.remove('hidden');
-      if (test2Nom) test2Nom.required = true;
-      if (test2Car) test2Car.required = true;
+      // Testigo (1) y Testigo (2) ocultos permanentemente en todos los casos
+      if (contTestigo2) contTestigo2.classList.add('hidden');
+      if (test2Nom) { test2Nom.required = false; test2Nom.value = ''; }
+      if (test2Car) { test2Car.required = false; test2Car.value = ''; }
       if (lblTestigo1) lblTestigo1.innerHTML = '<i class="fa-solid fa-users text-segey-700"></i> Testigo (1) <span class="text-red-500">*</span>';
       if (badgeTestigo1) {
         if (respValFinal) {
