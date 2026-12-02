@@ -113,6 +113,12 @@ class ThreadedTCPServer(socketserver.ThreadingMixIn, socketserver.TCPServer):
 class CustomHandler(http.server.SimpleHTTPRequestHandler):
     timeout = 90
 
+    def guess_type(self, path):
+        content_type = super().guess_type(path)
+        if content_type == 'text/html':
+            return 'text/html; charset=utf-8'
+        return content_type
+
     def end_headers(self):
         # Evitar problemas de caché durante desarrollo y pruebas
         self.send_header('Cache-Control', 'no-cache, no-store, must-revalidate')
