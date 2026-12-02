@@ -709,6 +709,9 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   initAllSearchableComboboxes();
   inicializarValidacionCargos();
+  if (typeof syncPuestosPermitidosFromGoogleSheets === 'function') {
+    syncPuestosPermitidosFromGoogleSheets();
+  }
 });
 
 /**
@@ -5755,6 +5758,51 @@ const REGLAS_MANDOS_MEDIOS = [
   /^tutor[a]?/i,
 ];
 
+let PUESTOS_CATALOGO_REMOTO = [];
+try {
+  const cachedPuestos = localStorage.getItem('segey_puestos_catalogo_cache');
+  if (cachedPuestos) {
+    const parsedPuestos = JSON.parse(cachedPuestos);
+    if (Array.isArray(parsedPuestos)) PUESTOS_CATALOGO_REMOTO = parsedPuestos;
+  }
+} catch (e) {}
+
+function normalizarGeneroPuesto(str) {
+  return normalizeText(str)
+    .replace(/\b(secretari)[oa]\b/g, '$1o')
+    .replace(/\b(subsecretari)[oa]\b/g, '$1o')
+    .replace(/\b(director)a?\b/g, '$1')
+    .replace(/\b(subdirector)a?\b/g, '$1')
+    .replace(/\b(coordinador)a?\b/g, '$1')
+    .replace(/\b(jef)[ea]\b/g, '$1e')
+    .replace(/\b(encargad)[oa]\b/g, '$1o')
+    .replace(/\b(supervisor)a?\b/g, '$1')
+    .replace(/\b(asesor)a?\b/g, '$1')
+    .replace(/\b(tutor)a?\b/g, '$1')
+    .replace(/\b(juridic)[oa]\b/g, '$1o')
+    .replace(/\b(tecnic)[oa]\b/g, '$1o')
+    .replace(/\b(administrativ)[oa]\b/g, '$1o')
+    .replace(/\b(academic)[oa]\b/g, '$1o');
+}
+
+async function syncPuestosPermitidosFromGoogleSheets() {
+  try {
+    const webhook = (typeof getWebhookUrl === 'function' ? getWebhookUrl() : '') || DEFAULT_WEBHOOK_URL;
+    if (!webhook) return;
+    const res = await fetch(`${webhook}?action=getPuestosPermitidos&t=${Date.now()}`);
+    if (!res.ok) return;
+    const data = await res.json();
+    if (data && data.status === 'success' && Array.isArray(data.puestos) && data.puestos.length > 0) {
+      PUESTOS_CATALOGO_REMOTO = data.puestos;
+      try {
+        localStorage.setItem('segey_puestos_catalogo_cache', JSON.stringify(data.puestos));
+      } catch (e) {}
+    }
+  } catch (err) {
+    console.warn('No se pudo sincronizar puestos permitidos desde Google Sheets:', err);
+  }
+}
+
 function validarCargoEnCatalogo(cargo) {
   if (!cargo || !cargo.trim()) return { valido: false, sugerencias: [] };
   const p = cargo.trim();
@@ -5771,20 +5819,36 @@ function validarCargoEnCatalogo(cargo) {
     if (pNorm.startsWith(exc)) return { valido: false, sugerencias: [] };
   }
 
-  // 2. Verificar contra reglas de Mandos Altos (13 niveles oficiales, m/f)
+  // 2. Verificar contra catálogo remoto de 'Reporte_Funcionarios' (Puesto Catálogo) si está cargado
+  if (Array.isArray(PUESTOS_CATALOGO_REMOTO) && PUESTOS_CATALOGO_REMOTO.length > 0) {
+    const pGen = normalizarGeneroPuesto(p);
+    const matchRemoto = PUESTOS_CATALOGO_REMOTO.find(item => {
+      const iGen = normalizarGeneroPuesto(item);
+      return pGen === iGen || pGen.startsWith(iGen + ' ') || iGen.startsWith(pGen + ' ');
+    });
+    if (matchRemoto) return { valido: true, sugerencias: [matchRemoto] };
+  }
+
+  // 3. Verificar contra reglas de Mandos Altos (13 niveles oficiales, m/f)
   const reglaCoincidente = REGLAS_MANDOS_PERMITIDOS.find(r => r.regex.test(p));
   if (reglaCoincidente) return { valido: true, sugerencias: [reglaCoincidente.etiqueta] };
 
-  // 3. Verificar si es Mando Medio (elegible pero no Mando Alto)
+  // 4. Verificar si es Mando Medio (elegible pero no Mando Alto)
   const esMedioElegible = REGLAS_MANDOS_MEDIOS.some(r => r.test(p));
   if (esMedioElegible) return { valido: true, sugerencias: [] };
 
-  // 4. No coincide → buscar sugerencias por primeras letras
+  // 5. No coincide → buscar sugerencias por primeras letras
   const prefijo4 = pNorm.substring(0, 4);
-  const sugerencias = REGLAS_MANDOS_PERMITIDOS
-    .filter(r => normalizeText(r.etiqueta).startsWith(prefijo4))
-    .map(r => r.etiqueta)
-    .slice(0, 3);
+  let sugerencias = [];
+  if (Array.isArray(PUESTOS_CATALOGO_REMOTO) && PUESTOS_CATALOGO_REMOTO.length > 0) {
+    sugerencias = PUESTOS_CATALOGO_REMOTO.filter(item => normalizeText(item).startsWith(prefijo4)).slice(0, 3);
+  }
+  if (sugerencias.length === 0) {
+    sugerencias = REGLAS_MANDOS_PERMITIDOS
+      .filter(r => normalizeText(r.etiqueta).startsWith(prefijo4))
+      .map(r => r.etiqueta)
+      .slice(0, 3);
+  }
   return { valido: false, sugerencias };
 }
 
