@@ -1,5 +1,5 @@
 // Catálogo oficial generado automáticamente a partir de Catalogo_Funcionarios_y_Puestos.xlsx
-// Fecha de actualización: 2026-11-19 15:32:58
+// Fecha de actualización: 2026-11-25 12:52:19
 const CATALOGO_ORGANICO_SEGEY = [
   {
     "id": "despacho_secretario",
