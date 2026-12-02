@@ -19,6 +19,9 @@ var CATALOGO_SPREADSHEET_ID = "1mhJMtK_3-S1YzBzqkEq5C-nzumCba5_KHWRPmH_uZRA";
 // Token secreto para proteger la consulta de la bitácora de folios (getRecords)
 var BITACORA_API_TOKEN = "DIMC_SEGEY_2026_x89aF49bQ2wL";
 
+// Archivo central donde se registran las constancias de cambios
+var BITACORA_SPREADSHEET_ID = "1biuFH4b4x12bslKafsEE0OeOypk6ub1ukkxLlo3eVSA";
+
 /**
  * Calcula el Hash criptográfico SHA-256 en minúsculas estándar.
  */
@@ -51,7 +54,7 @@ function sanitizeForSheets(val) {
 
 function doPost(e) {
   try {
-    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var ss = SpreadsheetApp.openById(BITACORA_SPREADSHEET_ID);
     var sheet = ss.getSheetByName("Bitácora Constancias") || ss.getSheetByName("Registros") || ss.getSheets()[0];
     
     // Si la hoja principal de constancias está vacía, crear los 20 encabezados oficiales
@@ -88,6 +91,44 @@ function doPost(e) {
     
     // Leer los datos enviados desde la aplicación web
     var data = JSON.parse(e.postData.contents);
+
+    // Acción especial: marcar folios como eliminados sin borrar su trazabilidad.
+    if (data.action === "deleteRecords") {
+      var deleteToken = String(data.token || "").trim();
+      if (deleteToken !== BITACORA_API_TOKEN) {
+        return ContentService.createTextOutput(JSON.stringify({
+          status: "error",
+          code: 403,
+          message: "Acceso denegado para eliminar folios."
+        })).setMimeType(ContentService.MimeType.JSON);
+      }
+
+      var deleteLock = LockService.getScriptLock();
+      deleteLock.waitLock(30000);
+      try {
+        var foliosToDelete = Array.isArray(data.folios) ? data.folios.map(String) : [];
+        var deleteRows = sheet.getDataRange().getValues();
+        var deletedCount = 0;
+        var deleteReason = String(data.motivo || "Eliminación definitiva desde Bitácora y Control");
+
+        for (var dr = 1; dr < deleteRows.length; dr++) {
+          var currentFolio = String(deleteRows[dr][0] || "").trim();
+          if (currentFolio && foliosToDelete.indexOf(currentFolio) !== -1) {
+            sheet.getRange(dr + 1, 18).setValue("ELIMINADO");
+            sheet.getRange(dr + 1, 19).setValue(deleteReason);
+            deletedCount++;
+          }
+        }
+
+        return ContentService.createTextOutput(JSON.stringify({
+          status: "success",
+          deleted: deletedCount,
+          folios: foliosToDelete
+        })).setMimeType(ContentService.MimeType.JSON);
+      } finally {
+        deleteLock.releaseLock();
+      }
+    }
 
     // =========================================================================
     // ACCIÓN 1: AUTENTICACIÓN SEGURA CON HOJA PRIVADA DE USUARIOS
@@ -427,8 +468,48 @@ function doPost(e) {
 // =============================================================================
 function doGet(e) {
   try {
-    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var ss = SpreadsheetApp.openById(BITACORA_SPREADSHEET_ID);
     var action = (e && e.parameter && e.parameter.action) ? e.parameter.action : "getRecords";
+
+    // Acción 0: Reservar un folio central con exclusión mutua.
+    // La reserva consume el número para impedir que dos usuarios reciban el mismo folio.
+    if (action === "reserveFolio") {
+      var reserveToken = String(e && e.parameter && e.parameter.token ? e.parameter.token : "").trim();
+      if (reserveToken !== BITACORA_API_TOKEN) {
+        return ContentService.createTextOutput(JSON.stringify({
+          status: "error",
+          code: 403,
+          message: "Acceso denegado para reservar folios."
+        })).setMimeType(ContentService.MimeType.JSON);
+      }
+
+      var reserveLock = LockService.getScriptLock();
+      reserveLock.waitLock(30000);
+      try {
+        var reserveSheet = ss.getSheetByName("Bitácora Constancias") || ss.getSheetByName("Registros") || ss.getSheets()[0];
+        var reserveYear = parseInt(e.parameter.year, 10) || new Date().getFullYear();
+        var reserveRows = reserveSheet.getDataRange().getValues();
+        var maxSheetNumber = 0;
+        for (var rr = 1; rr < reserveRows.length; rr++) {
+          var folioCell = String(reserveRows[rr][0] || "");
+          var folioMatch = folioCell.match(/(\d+)$/);
+          if (folioMatch) maxSheetNumber = Math.max(maxSheetNumber, parseInt(folioMatch[1], 10));
+        }
+
+        var properties = PropertiesService.getScriptProperties();
+        var counterKey = "DIMC_NEXT_FOLIO_" + reserveYear;
+        var storedNumber = parseInt(properties.getProperty(counterKey) || "0", 10);
+        var nextNumber = Math.max(maxSheetNumber, storedNumber) + 1;
+        properties.setProperty(counterKey, String(nextNumber));
+
+        return ContentService.createTextOutput(JSON.stringify({
+          status: "success",
+          folio: "DIMC-CC-" + reserveYear + "-" + String(nextNumber).padStart(3, "0")
+        })).setMimeType(ContentService.MimeType.JSON);
+      } finally {
+        reserveLock.releaseLock();
+      }
+    }
 
     // Acción 1: Obtener todos los registros de la bitácora (PROTEGIDO CON TOKEN DE SEGURIDAD)
     if (action === "getRecords") {
@@ -497,7 +578,9 @@ function doGet(e) {
           titularArea: row[14] ? String(row[14]) : "",
           testigo1: row[15] ? String(row[15]) : "",
           testigo2: row[16] ? String(row[16]) : "",
-          estatus: row[17] ? String(row[17]) : "Generada para Firma",
+          estatus: row[17] && String(row[17]).toUpperCase() === "ELIMINADO"
+            ? "Inactivo"
+            : (row[17] ? String(row[17]) : "Generada para Firma"),
           observaciones: row[18] ? String(row[18]) : "",
           expedienteUrl: row[19] ? String(row[19]) : ""
         });
@@ -807,6 +890,66 @@ function doGet(e) {
         return ContentService.createTextOutput(JSON.stringify({
           status: "error",
           message: errVer.toString()
+        })).setMimeType(ContentService.MimeType.JSON);
+      }
+    }
+
+    // =========================================================================
+    // ACCIÓN 6: OBTENER PUESTOS ÚNICOS DESDE 'Reporte_Funcionarios' (Puesto Catálogo)
+    // =========================================================================
+    if (action === "getPuestosPermitidos") {
+      try {
+        var ssCatPuestos = null;
+        try {
+          ssCatPuestos = SpreadsheetApp.openById(CATALOGO_SPREADSHEET_ID);
+        } catch (eOpenP) {
+          ssCatPuestos = ss;
+        }
+
+        var sheetRepP = ssCatPuestos.getSheetByName("Reporte_Funcionarios");
+        if (!sheetRepP) {
+          return ContentService.createTextOutput(JSON.stringify({
+            status: "not_found",
+            message: "Hoja 'Reporte_Funcionarios' no encontrada.",
+            puestos: []
+          })).setMimeType(ContentService.MimeType.JSON);
+        }
+
+        var repPData = sheetRepP.getDataRange().getValues();
+        var colPuestoCat = 13; // Columna N: Puesto Catálogo
+        if (repPData.length > 0) {
+          for (var hp = 0; hp < repPData[0].length; hp++) {
+            var hName = String(repPData[0][hp] || "").trim().toLowerCase();
+            if (hName === "puesto catálogo" || hName === "puesto catalogo") {
+              colPuestoCat = hp;
+              break;
+            }
+          }
+        }
+
+        var vistos = {};
+        var puestos = [];
+        for (var rp = 1; rp < repPData.length; rp++) {
+          var valP = String(repPData[rp][colPuestoCat] || "").trim();
+          if (!valP) continue;
+          var keyP = valP.toLowerCase();
+          if (!vistos[keyP]) {
+            vistos[keyP] = true;
+            puestos.push(valP);
+          }
+        }
+        puestos.sort();
+
+        return ContentService.createTextOutput(JSON.stringify({
+          status: "success",
+          total: puestos.length,
+          puestos: puestos
+        })).setMimeType(ContentService.MimeType.JSON);
+      } catch (errPuestos) {
+        return ContentService.createTextOutput(JSON.stringify({
+          status: "error",
+          message: errPuestos.toString(),
+          puestos: []
         })).setMimeType(ContentService.MimeType.JSON);
       }
     }
