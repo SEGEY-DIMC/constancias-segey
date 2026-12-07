@@ -397,7 +397,7 @@
               <textarea id="nuevaDenominacion" rows="2" disabled
                 placeholder="PRIMERO SELECCIONE UN TIPO DE MOVIMIENTO ARRIBA (ALTA, BAJA, CAMBIO DE NOMBRE O CAMBIO DE DEPENDENCIA JERÁRQUICA)..."
                 style="text-transform: uppercase;"
-                oninput="this.value = this.value.toUpperCase();"
+                oninput="const s = this.selectionStart, e = this.selectionEnd; this.value = this.value.toUpperCase(); if (typeof s === 'number') this.setSelectionRange(s, e);"
                 class="w-full text-sm rounded-lg border-slate-200 border p-3 focus:outline-none uppercase bg-slate-100 text-slate-400 cursor-not-allowed select-none transition-all"></textarea>
 
               <!-- Menú desplegable de Unidad Administrativa de Destino (exclusivo para 'Cambio de dependencia jerárquica') -->
@@ -432,7 +432,7 @@
                 <textarea id="nuevoNombre" rows="2"
                   placeholder="ESPECIFIQUE EL NUEVO NOMBRE O DENOMINACIÓN QUE ADOPTARÁ EL ÁREA..."
                   style="text-transform: uppercase;"
-                  oninput="this.value = this.value.toUpperCase();"
+                  oninput="const s = this.selectionStart, e = this.selectionEnd; this.value = this.value.toUpperCase(); if (typeof s === 'number') this.setSelectionRange(s, e);"
                   class="w-full text-sm rounded-lg border-amber-300 border p-3 focus:ring-2 focus:ring-amber-500 focus:outline-none uppercase bg-white"></textarea>
                 <p class="text-[10.5px] text-amber-800 flex items-center gap-1">
                   <i class="fa-solid fa-circle-info"></i> El nuevo nombre aparecerá en el visualizador y en el PDF oficial justo debajo del nombre actual.
