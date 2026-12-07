@@ -2022,6 +2022,17 @@ function updateAdminUI() {
   const userNameEl = document.getElementById('user-badge-name');
   const userRoleEl = document.getElementById('user-badge-role');
 
+  const contModoPrueba = document.getElementById('container-modo-prueba');
+  const chkModoPrueba = document.getElementById('toggleModoPrueba');
+  if (contModoPrueba) {
+    if (superAdmin) {
+      contModoPrueba.classList.remove('hidden');
+    } else {
+      contModoPrueba.classList.add('hidden');
+      if (chkModoPrueba) chkModoPrueba.checked = false;
+    }
+  }
+
   if (isLogged && user) {
     if (userNameEl) {
       const primerNombre = user.nombre ? user.nombre.split(' ')[0] : (user.username || 'Usuario');
@@ -8269,28 +8280,35 @@ async function downloadCurrentDocumentPDF(skipValidation = false) {
     }
   }
 
-  const renderedRecordIsSaved = Boolean(
-    currentRenderedRecord &&
-    currentRenderedRecord.id !== 'preview_current' &&
-    records.some(record => record.id === currentRenderedRecord.id)
+  const esModoPrueba = Boolean(
+    typeof isSuperAdmin === 'function' && isSuperAdmin() &&
+    document.getElementById('toggleModoPrueba')?.checked
   );
 
-  // Verificar primero la bitácora central para no validar contra una copia local desactualizada.
-  const remoteSyncOk = await syncRecordsFromGoogleSheets(false);
-  if (!remoteSyncOk) {
-    if (!renderedRecordIsSaved) {
-      saveDraftToStorage();
-      showToast('PDF bloqueado. La información se conservó como borrador local; intente nuevamente cuando Google Sheets esté disponible.', 'warning');
-      return;
-    }
-    showToast('Google Sheets no está disponible. Se descargará el registro local previamente guardado.', 'warning');
-  }
+  if (!esModoPrueba) {
+    const renderedRecordIsSaved = Boolean(
+      currentRenderedRecord &&
+      currentRenderedRecord.id !== 'preview_current' &&
+      records.some(record => record.id === currentRenderedRecord.id)
+    );
 
-  // Persistir automáticamente el registro localmente y en Google Sheets
-  try {
-    ensureCurrentDocumentSaved();
-  } catch (errSave) {
-    console.warn('Advertencia al persistir constancia previa a la descarga:', errSave);
+    // Verificar primero la bitácora central para no validar contra una copia local desactualizada.
+    const remoteSyncOk = await syncRecordsFromGoogleSheets(false);
+    if (!remoteSyncOk) {
+      if (!renderedRecordIsSaved) {
+        saveDraftToStorage();
+        showToast('PDF bloqueado. La información se conservó como borrador local; intente nuevamente cuando Google Sheets esté disponible.', 'warning');
+        return;
+      }
+      showToast('Google Sheets no está disponible. Se descargará el registro local previamente guardado.', 'warning');
+    }
+
+    // Persistir automáticamente el registro localmente y en Google Sheets
+    try {
+      ensureCurrentDocumentSaved();
+    } catch (errSave) {
+      console.warn('Advertencia al persistir constancia previa a la descarga:', errSave);
+    }
   }
 
   const btn = document.getElementById('btn-download-pdf');
@@ -8300,10 +8318,16 @@ async function downloadCurrentDocumentPDF(skipValidation = false) {
     btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i> Generando PDF...';
   }
 
-  const folio = (currentRenderedRecord.folio || 'DIMC').replace(/[/\?%*:|"<>]/g, '_');
+  const folioBase = (currentRenderedRecord.folio || 'DIMC').replace(/[/\?%*:|"<>]/g, '_');
+  const folio = esModoPrueba ? `PRUEBA_${folioBase}` : folioBase;
   const filename = `Constancia_Cambios_${folio}.pdf`;
 
-  showToast(`Generando PDF oficial (${folio})...`, 'info');
+  showToast(
+    esModoPrueba
+      ? `Generando PDF en Modo Prueba (${folio}) — no se registrará en bitácora ni en Google Sheets.`
+      : `Generando PDF oficial (${folio})...`,
+    'info'
+  );
 
   try {
     // 1. Intentar con el servidor local Word COM (probando ruta relativa y localhost:8000)
