@@ -7205,10 +7205,11 @@ function switchTab(tabId, preserveRecord = false) {
     }
   }
 
-  // Si se regresa al formulario para capturar un nuevo documento, asegurar folio libre no duplicado
+  // Al volver al formulario, mantener intacto el folio asignado en ese momento;
+  // solo generar uno si el campo está completamente vacío.
   if (tabId === 'tab-form' && !editingRecordId) {
     const folioInput = document.getElementById('folioControl');
-    if (folioInput && (!folioInput.value || records.some(r => r.folio === folioInput.value))) {
+    if (folioInput && !folioInput.value) {
       folioInput.value = generateNextFolio();
     }
   }
@@ -8772,9 +8773,6 @@ function renderTable() {
             <button onclick="downloadPDFForRecord('${r.id}')" title="Descargar PDF Oficial" class="p-1.5 rounded-md hover:bg-red-50 text-red-600 hover:text-red-800 transition">
               <i class="fa-solid fa-file-pdf"></i>
             </button>
-            <button onclick="downloadDOCXForRecord('${r.id}')" title="Descargar Word (.docx) Oficial" class="p-1.5 rounded-md hover:bg-blue-50 text-blue-600 hover:text-blue-800 transition">
-              <i class="fa-solid fa-file-word"></i>
-            </button>
             <button onclick="viewRecord('${r.id}')" title="Ver con Layout Activo" class="p-1.5 rounded-md hover:bg-rose-50 text-segey-700 hover:text-segey-900 transition">
               <i class="fa-solid fa-eye"></i>
             </button>
@@ -9752,6 +9750,21 @@ function showDetailsModal(id) {
 
 function closeDetailsModal() {
   document.getElementById('modal-details').classList.add('hidden');
+}
+
+function confirmarNuevoFormato() {
+  const hayDatos = [
+    'nuevaDenominacion', 'nuevoNombre', 'justificacion',
+    'titularUnidad1Nombre', 'titularUnidad2Nombre', 'titularAreaNombre', 'observaciones'
+  ].some(id => (document.getElementById(id)?.value || '').trim() !== '');
+
+  if (hayDatos) {
+    if (!confirm('¿Desea iniciar un Nuevo Formato?\n\nSe limpiarán todos los campos capturados actualmente y se asignará el siguiente folio disponible.')) {
+      return;
+    }
+  }
+  resetForm();
+  showToast('Nuevo formato listo con el siguiente folio asignado.', 'info');
 }
 
 function resetForm() {
