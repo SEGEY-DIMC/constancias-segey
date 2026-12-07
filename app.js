@@ -1246,8 +1246,7 @@ function initAllSearchableComboboxes() {
   initSearchableCombobox('selectAreaCambioNombre', 'Buscar área o departamento que cambia de nombre...');
   initSearchableCombobox('selectAreaCambioDep', 'Buscar área o departamento a transferir...');
   initSearchableCombobox('selectUnidadDestinoCambioDep', 'Buscar unidad administrativa de destino...');
-  initSearchableCombobox('selectTestigo1', 'Buscar puesto o persona del Testigo 1...');
-  initSearchableCombobox('selectTestigo2', 'Buscar puesto o persona del Testigo 2...');
+  // Testigos ocultos permanentemente (no inicializar comboboxes)
 
   // Sincronizar visibilidad del botón de vaciado (X) al editar manualmente los campos de titulares
   ['titularUnidad1Nombre', 'titularUnidad1Cargo', 'titularUnidad2Nombre', 'titularUnidad2Cargo', 'titularAreaNombre', 'titularAreaCargo'].forEach(id => {
@@ -5796,7 +5795,16 @@ function normalizarGeneroPuesto(str) {
     .replace(/\b(academic)[oa]\b/g, '$1o');
 }
 
+function poblarDatalistPuestos(puestos) {
+  const dl = document.getElementById('datalist-puestos-segey');
+  if (!dl || !Array.isArray(puestos)) return;
+  dl.innerHTML = puestos.map(p => `<option value="${escapeHtml(p)}"></option>`).join('');
+}
+
 async function syncPuestosPermitidosFromGoogleSheets() {
+  if (PUESTOS_CATALOGO_REMOTO.length > 0) {
+    poblarDatalistPuestos(PUESTOS_CATALOGO_REMOTO);
+  }
   try {
     const webhook = (typeof getWebhookUrl === 'function' ? getWebhookUrl() : '') || DEFAULT_WEBHOOK_URL;
     if (!webhook) return;
@@ -5805,6 +5813,7 @@ async function syncPuestosPermitidosFromGoogleSheets() {
     const data = await res.json();
     if (data && data.status === 'success' && Array.isArray(data.puestos) && data.puestos.length > 0) {
       PUESTOS_CATALOGO_REMOTO = data.puestos;
+      poblarDatalistPuestos(data.puestos);
       try {
         localStorage.setItem('segey_puestos_catalogo_cache', JSON.stringify(data.puestos));
       } catch (e) {}
@@ -8292,15 +8301,17 @@ async function downloadCurrentDocumentPDF(skipValidation = false) {
       records.some(record => record.id === currentRenderedRecord.id)
     );
 
-    // Verificar primero la bitácora central para no validar contra una copia local desactualizada.
-    const remoteSyncOk = await syncRecordsFromGoogleSheets(false);
-    if (!remoteSyncOk) {
-      if (!renderedRecordIsSaved) {
-        saveDraftToStorage();
-        showToast('PDF bloqueado. La información se conservó como borrador local; intente nuevamente cuando Google Sheets esté disponible.', 'warning');
-        return;
+    // Verificar primero la bitácora central solo para Admin; usuarios normales usan su historial local y reserveFolio central.
+    if (typeof isSuperAdmin === 'function' && isSuperAdmin()) {
+      const remoteSyncOk = await syncRecordsFromGoogleSheets(false);
+      if (!remoteSyncOk) {
+        if (!renderedRecordIsSaved) {
+          saveDraftToStorage();
+          showToast('PDF bloqueado. La información se conservó como borrador local; intente nuevamente cuando Google Sheets esté disponible.', 'warning');
+          return;
+        }
+        showToast('Google Sheets no está disponible. Se descargará el registro local previamente guardado.', 'warning');
       }
-      showToast('Google Sheets no está disponible. Se descargará el registro local previamente guardado.', 'warning');
     }
 
     // Persistir automáticamente el registro localmente y en Google Sheets
