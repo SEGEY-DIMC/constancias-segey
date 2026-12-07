@@ -50,7 +50,7 @@
   <!-- Librería para generar y descargar PDF directamente -->
   <script src="assets/logos_base64.js"></script>
   <script src="html2pdf.bundle.min.js"></script>
-  <link rel="stylesheet" href="styles.css?v=2.9.14">
+  <link rel="stylesheet" href="styles.css?v=202612071117">
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen font-sans flex flex-col">
 
@@ -602,7 +602,7 @@
                     </div>
                     <div>
                       <label class="block text-[11px] text-slate-500 mb-0.5 font-medium">2. Cargo o Puesto:</label>
-                      <input type="text" id="titularAreaCargo" required placeholder="Cargo o puesto del Titular del Área"
+                      <input type="text" id="titularAreaCargo" list="datalist-puestos-segey" required placeholder="Cargo o puesto del Titular del Área"
                         class="w-full text-xs rounded-lg border-slate-300 border p-2.5 focus:ring-2 focus:ring-segey-700 focus:outline-none bg-white text-slate-800">
                       <p id="msgCargoArea1" class="hidden"></p>
                     </div>
@@ -646,7 +646,7 @@
                     </div>
                     <div>
                       <label class="block text-[11px] text-slate-500 mb-0.5 font-medium">2. Cargo o Puesto:</label>
-                      <input type="text" id="titularArea2Cargo" placeholder="Cargo o puesto del Titular del Área de Destino"
+                      <input type="text" id="titularArea2Cargo" list="datalist-puestos-segey" placeholder="Cargo o puesto del Titular del Área de Destino"
                         class="w-full text-xs rounded-lg border-slate-300 border p-2.5 focus:ring-2 focus:ring-emerald-600 focus:outline-none bg-white text-slate-800">
                       <p id="msgCargoArea2" class="hidden"></p>
                     </div>
@@ -2585,9 +2585,11 @@
   </div>
 
   <!-- Scripts -->
-  <script src="assets/catalogo_organico.js?v=2.7.0"></script>
-  <script src="assets/mapa_jefes_inmediatos.js?v=2.7.0"></script>
-  <script src="assets/mapa_areas_subordinadas.js?v=2.7.0"></script>
-  <script src="app.js?v=2.9.14"></script>
+  <script src="assets/catalogo_organico.js?v=202612071117"></script>
+  <script src="assets/mapa_jefes_inmediatos.js?v=202612071117"></script>
+  <script src="assets/mapa_areas_subordinadas.js?v=202612071117"></script>
+  <!-- Datalist dinámico de puestos permitidos (Reporte_Funcionarios) -->
+  <datalist id="datalist-puestos-segey"></datalist>
+  <script src="app.js?v=202612071117"></script>
 </body>
 </html>
