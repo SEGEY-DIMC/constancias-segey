@@ -10577,6 +10577,13 @@ async function syncRecordsFromGoogleSheets(forceToast = false) {
     const result = await resp.json();
 
     if (result && result.status === 'success' && Array.isArray(result.records)) {
+      // Para usuarios no-Admin: mantener únicamente los folios locales en "Buscar folios"
+      // (sin mezclar folios de otros usuarios/sesiones en localStorage ni en la tabla).
+      if (typeof isSuperAdmin === 'function' && !isSuperAdmin()) {
+        if (forceToast) showToast('Mostrando únicamente los folios guardados en este navegador.', 'info');
+        return true;
+      }
+
       let agregados = 0;
       let actualizados = 0;
 
