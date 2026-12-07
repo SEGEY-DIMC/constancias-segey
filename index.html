@@ -867,6 +867,10 @@
           <button onclick="handleBackFromPreview()" class="flex-1 sm:flex-none px-3.5 py-2.5 text-xs font-semibold rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-100 transition flex items-center justify-center gap-1.5" title="Regresar a la captura">
             <i class="fa-solid fa-arrow-left"></i> <span id="lbl-btn-back-from-preview">Volver</span>
           </button>
+          <label id="container-modo-prueba" class="hidden flex items-center gap-1.5 px-2.5 py-2 text-xs font-semibold rounded-lg bg-amber-50 text-amber-900 border border-amber-300 cursor-pointer select-none" title="Genera el PDF sin registrarlo en bitácora ni en Google Sheets">
+            <input type="checkbox" id="toggleModoPrueba" class="rounded border-amber-400 text-amber-600 focus:ring-amber-500">
+            <span>Modo Prueba</span>
+          </label>
           <button id="btn-download-pdf" onclick="downloadCurrentDocumentPDF()" class="flex-1 sm:flex-none px-4 py-2.5 text-xs font-bold rounded-lg bg-red-700 hover:bg-red-800 text-white shadow transition flex items-center justify-center gap-2">
             <i class="fa-solid fa-file-pdf"></i> Descargar PDF Oficial
           </button>
