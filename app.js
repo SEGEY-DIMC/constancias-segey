@@ -7301,6 +7301,20 @@ async function handleFormSubmit(event) {
 
   isSubmittingForm = true;
 
+  // Si el folio actual ya fue guardado en esta sesión y no está en modo edición explícito,
+  // confirmar con el usuario para actualizar ese mismo registro sin crear otro folio.
+  const currentFolioVal = (document.getElementById('folioControl')?.value || '').trim();
+  if (!editingRecordId && currentFolioVal) {
+    const existingByFolio = records.find(r => r.folio === currentFolioVal);
+    if (existingByFolio) {
+      if (!confirm(`Se actualizará el registro guardado con el folio ${currentFolioVal}.\n\n¿Desea continuar y guardar los cambios en este mismo folio?`)) {
+        isSubmittingForm = false;
+        return;
+      }
+      editingRecordId = existingByFolio.id;
+    }
+  }
+
   try {
   const areaNotificadora = document.getElementById('areaNotificadora').value.trim();
   const areaSelect = document.getElementById('areaNotificadoraSelect');
@@ -7599,6 +7613,7 @@ async function handleFormSubmit(event) {
     editingRecordId = null;
   } else {
     records.unshift(recordData);
+    editingRecordId = recordData.id;
     showToast(`Constancia ${folio} guardada en bitácora.`);
   }
 
