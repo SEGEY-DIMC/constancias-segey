@@ -50,7 +50,7 @@
   <!-- Librería para generar y descargar PDF directamente -->
   <script src="assets/logos_base64.js"></script>
   <script src="html2pdf.bundle.min.js"></script>
-  <link rel="stylesheet" href="styles.css?v=202612171209">
+  <link rel="stylesheet" href="styles.css?v=202612171235">
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen font-sans flex flex-col">
 
@@ -835,6 +835,10 @@
               <i class="fa-solid fa-cloud text-slate-300"></i> Autoguardado activo en segundo plano
             </span>
           </div>
+          <label id="container-modo-prueba" class="hidden w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-lg bg-amber-50 text-amber-900 border border-amber-300 cursor-pointer select-none shadow-xs" title="Genera el PDF sin registrarlo en bitácora ni en Google Sheets (Solo Admin)">
+            <input type="checkbox" id="toggleModoPrueba" class="rounded border-amber-400 text-amber-600 focus:ring-amber-500">
+            <span>Modo Prueba</span>
+          </label>
           <button type="button" onclick="previewCurrentForm()" class="w-full sm:w-auto px-6 py-2.5 rounded-lg bg-segey-800 hover:bg-segey-900 text-white text-sm font-bold shadow-md hover:shadow transition flex items-center justify-center gap-2">
               <i class="fa-solid fa-eye"></i> Previsualizar Documento
             </button>
@@ -864,10 +868,6 @@
           <button onclick="handleBackFromPreview()" class="px-3 py-2 text-xs font-semibold rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-100 transition flex items-center justify-center gap-1.5 whitespace-nowrap" title="Regresar a la captura">
             <i class="fa-solid fa-arrow-left"></i> <span id="lbl-btn-back-from-preview">Volver</span>
           </button>
-          <label id="container-modo-prueba" class="hidden flex items-center gap-1.5 px-2.5 py-2 text-xs font-semibold rounded-lg bg-amber-50 text-amber-900 border border-amber-300 cursor-pointer select-none whitespace-nowrap" title="Genera el PDF sin registrarlo en bitácora ni en Google Sheets">
-            <input type="checkbox" id="toggleModoPrueba" class="rounded border-amber-400 text-amber-600 focus:ring-amber-500">
-            <span>Modo Prueba</span>
-          </label>
           <button type="button" id="btn-submit-form" onclick="handleFormSubmit(event)" class="px-3.5 py-2 text-xs font-bold rounded-lg bg-segey-800 hover:bg-segey-900 text-white shadow transition flex items-center justify-center gap-1.5 whitespace-nowrap">
             <i class="fa-solid fa-floppy-disk"></i> Guardar Constancia
           </button>
@@ -2585,11 +2585,11 @@
   </div>
 
   <!-- Scripts -->
-  <script src="assets/catalogo_organico.js?v=202612171209"></script>
-  <script src="assets/mapa_jefes_inmediatos.js?v=202612171209"></script>
-  <script src="assets/mapa_areas_subordinadas.js?v=202612171209"></script>
+  <script src="assets/catalogo_organico.js?v=202612171235"></script>
+  <script src="assets/mapa_jefes_inmediatos.js?v=202612171235"></script>
+  <script src="assets/mapa_areas_subordinadas.js?v=202612171235"></script>
   <!-- Datalist dinámico de puestos permitidos (Reporte_Funcionarios) -->
   <datalist id="datalist-puestos-segey"></datalist>
-  <script src="app.js?v=202612171209"></script>
+  <script src="app.js?v=202612171235"></script>
 </body>
 </html>
