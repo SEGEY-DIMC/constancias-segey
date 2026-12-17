@@ -50,7 +50,7 @@
   <!-- Librería para generar y descargar PDF directamente -->
   <script src="assets/logos_base64.js"></script>
   <script src="html2pdf.bundle.min.js"></script>
-  <link rel="stylesheet" href="styles.css?v=202612071117">
+  <link rel="stylesheet" href="styles.css?v=202612171135">
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen font-sans flex flex-col">
 
@@ -835,11 +835,8 @@
               <i class="fa-solid fa-cloud text-slate-300"></i> Autoguardado activo en segundo plano
             </span>
           </div>
-          <button type="button" onclick="previewCurrentForm()" class="w-full sm:w-auto px-5 py-2.5 rounded-lg border border-slate-300 text-slate-700 text-sm font-semibold hover:bg-slate-100 transition flex items-center justify-center gap-2">
+          <button type="button" onclick="previewCurrentForm()" class="w-full sm:w-auto px-6 py-2.5 rounded-lg bg-segey-800 hover:bg-segey-900 text-white text-sm font-bold shadow-md hover:shadow transition flex items-center justify-center gap-2">
               <i class="fa-solid fa-eye"></i> Previsualizar Documento
-            </button>
-            <button type="button" id="btn-submit-form" onclick="handleFormSubmit(event)" class="w-full sm:w-auto px-6 py-2.5 rounded-lg bg-segey-800 hover:bg-segey-900 text-white text-sm font-bold shadow-md hover:shadow transition flex items-center justify-center gap-2">
-              <i class="fa-solid fa-floppy-disk"></i> Guardar Constancia
             </button>
           </div>
         </form>
@@ -871,6 +868,9 @@
             <input type="checkbox" id="toggleModoPrueba" class="rounded border-amber-400 text-amber-600 focus:ring-amber-500">
             <span>Modo Prueba</span>
           </label>
+          <button type="button" id="btn-submit-form" onclick="handleFormSubmit(event)" class="flex-1 sm:flex-none px-4 py-2.5 text-xs font-bold rounded-lg bg-segey-800 hover:bg-segey-900 text-white shadow transition flex items-center justify-center gap-2">
+            <i class="fa-solid fa-floppy-disk"></i> Guardar Constancia
+          </button>
           <button id="btn-download-pdf" onclick="downloadCurrentDocumentPDF()" class="flex-1 sm:flex-none px-4 py-2.5 text-xs font-bold rounded-lg bg-red-700 hover:bg-red-800 text-white shadow transition flex items-center justify-center gap-2">
             <i class="fa-solid fa-file-pdf"></i> Descargar PDF Oficial
           </button>
@@ -2585,11 +2585,11 @@
   </div>
 
   <!-- Scripts -->
-  <script src="assets/catalogo_organico.js?v=202612071117"></script>
-  <script src="assets/mapa_jefes_inmediatos.js?v=202612071117"></script>
-  <script src="assets/mapa_areas_subordinadas.js?v=202612071117"></script>
+  <script src="assets/catalogo_organico.js?v=202612171135"></script>
+  <script src="assets/mapa_jefes_inmediatos.js?v=202612171135"></script>
+  <script src="assets/mapa_areas_subordinadas.js?v=202612171135"></script>
   <!-- Datalist dinámico de puestos permitidos (Reporte_Funcionarios) -->
   <datalist id="datalist-puestos-segey"></datalist>
-  <script src="app.js?v=202612071117"></script>
+  <script src="app.js?v=202612171135"></script>
 </body>
 </html>
