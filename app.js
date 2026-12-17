@@ -7284,6 +7284,11 @@ async function handleFormSubmit(event) {
     return;
   }
 
+  if (typeof isSuperAdmin === 'function' && isSuperAdmin() && document.getElementById('toggleModoPrueba')?.checked) {
+    showToast('Modo Prueba activo: no se guardará en bitácora ni en Google Sheets. Use "Descargar PDF Oficial" para obtener el PDF de prueba.', 'warning');
+    return;
+  }
+
   if (isSubmittingForm) return;
 
   const estatusActual = document.getElementById('estatus')?.value || 'Generada para Firma';
