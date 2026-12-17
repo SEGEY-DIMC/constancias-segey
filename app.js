@@ -7618,7 +7618,6 @@ async function handleFormSubmit(event) {
   sendToGoogleSheetsWebhook(recordData);
 
   renderDocument(recordData);
-  switchTab('tab-preview', true);
 
   const editingBanner = document.getElementById('editing-folio-banner');
   if (editingBanner) editingBanner.classList.add('hidden');
