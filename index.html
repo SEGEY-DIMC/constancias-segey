@@ -50,7 +50,7 @@
   <!-- Librería para generar y descargar PDF directamente -->
   <script src="assets/logos_base64.js"></script>
   <script src="html2pdf.bundle.min.js"></script>
-  <link rel="stylesheet" href="styles.css?v=202612171235">
+  <link rel="stylesheet" href="styles.css?v=2.7.4">
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen font-sans flex flex-col">
 
@@ -161,23 +161,23 @@
             <h2 class="text-xl sm:text-2xl font-bold">Elaboración de Constancia de Cambios</h2>
             <p class="text-sm text-slate-200 mt-1">Llene la información requerida. Los datos se guardarán en la bitácora institucional y se generará el documento en formato PDF listo para descargar y firmar.</p>
           </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 w-full sm:w-auto sm:min-w-[290px] shrink-0">
-            <button type="button" onclick="loadSampleData()" class="w-full min-w-0 flex-wrap justify-center text-center leading-tight bg-white/10 hover:bg-white/20 text-white text-[11px] sm:text-xs px-2.5 py-2 rounded-lg border border-white/20 transition flex items-center gap-1.5">
-              <i class="fa-solid fa-wand-magic-sparkles shrink-0"></i> <span>Cargar Ejemplo</span>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="loadSampleData()" class="bg-white/10 hover:bg-white/20 text-white text-xs px-3 py-2 rounded-lg border border-white/20 transition flex items-center gap-1.5">
+              <i class="fa-solid fa-wand-magic-sparkles"></i> Cargar Ejemplo
             </button>
-            <button type="button" onclick="confirmarNuevoFormato()" class="w-full min-w-0 flex-wrap justify-center text-center leading-tight bg-white/10 hover:bg-white/20 text-white text-[11px] sm:text-xs px-2.5 py-2 rounded-lg border border-white/20 transition flex items-center gap-1.5" title="Vaciar formulario e iniciar un nuevo folio">
-              <i class="fa-solid fa-file-circle-plus shrink-0"></i> <span>Nuevo Formato</span>
+            <button type="button" onclick="resetForm()" class="bg-white/10 hover:bg-white/20 text-white text-xs px-3 py-2 rounded-lg border border-white/20 transition flex items-center gap-1.5">
+              <i class="fa-solid fa-eraser"></i> Limpiar Campos
             </button>
-            <a href="assets/manual_usuario_constancias.pdf" target="_blank" download="Manual_de_Usuario_Constancias_SEGEY.pdf" class="w-full min-w-0 flex-wrap justify-center text-center leading-tight bg-amber-600 hover:bg-amber-500 text-white text-[11px] sm:text-xs px-2.5 py-2 rounded-lg border border-amber-400/40 transition flex items-center gap-1.5 font-bold shadow-xs" title="Descargar Instructivo y Manual de Usuario en PDF">
-              <i class="fa-solid fa-book-open shrink-0"></i> <span>Instructivo PDF</span>
+            <a href="assets/manual_usuario_constancias.pdf" target="_blank" download="Manual_de_Usuario_Constancias_SEGEY.pdf" class="bg-amber-600 hover:bg-amber-500 text-white text-xs px-3 py-2 rounded-lg border border-amber-400/40 transition flex items-center gap-1.5 font-bold shadow-xs" title="Descargar Instructivo y Manual de Usuario en PDF">
+              <i class="fa-solid fa-book-open"></i> Instructivo PDF
             </a>
-            <button type="button" onclick="openBuscarFolioModal()" class="w-full min-w-0 flex-wrap justify-center text-center leading-tight bg-amber-500/90 hover:bg-amber-500 text-white text-[11px] sm:text-xs px-2.5 py-2 rounded-lg border border-amber-300/40 transition flex items-center gap-1.5 font-bold shadow-xs">
-              <i class="fa-solid fa-magnifying-glass shrink-0"></i> <span>Buscar Folio</span>
+            <button type="button" onclick="openBuscarFolioModal()" class="bg-amber-500/90 hover:bg-amber-500 text-white text-xs px-3 py-2 rounded-lg border border-amber-300/40 transition flex items-center gap-1.5 font-bold shadow-xs">
+              <i class="fa-solid fa-magnifying-glass"></i> Buscar Folio
             </button>
           </div>
         </div>
 
-        <form id="constancia-form" onsubmit="event.preventDefault(); return false;" novalidate class="p-6 sm:p-8 space-y-8">
+        <form id="constancia-form" onsubmit="handleFormSubmit(event)" class="p-6 sm:p-8 space-y-8">
         <!-- BANNER DE RECUPERACIÓN DE BORRADOR NO GUARDADO -->
         <div id="draft-recovery-banner" class="hidden bg-sky-50 border-2 border-sky-400 p-4 rounded-xl shadow-xs transition-all mb-4">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -222,14 +222,14 @@
                     </span>
                   </p>
                   <p class="text-xs text-amber-800 mt-1">
-                    ⬢ Al modificar cualquier dato del formulario (fecha, hora, áreas, comparecientes, etc.), el estatus cambia automáticamente a <strong>Modificación</strong>.<br>
-                    ⬢ Para generar o descargar el PDF oficial, se validará que no haya campos vacíos y se guardará la modificación de forma inmediata.
+                    • Para <strong>descargar</strong> o ver el documento actual, haga clic en <em>"Ver Documento / Descargar PDF"</em>.<br>
+                    • Si desea <strong>editar los datos</strong> y guardar, debe cambiar el <strong>Estatus del Trámite</strong> a <strong>Modificación</strong> en el Apartado IV.
                   </p>
                 </div>
               </div>
               <div class="flex items-center gap-2 shrink-0">
                 <button type="button" onclick="switchTab('tab-preview', true)" class="px-3.5 py-2 bg-amber-800 hover:bg-amber-900 text-white text-xs font-bold rounded-lg transition flex items-center gap-1.5 shadow-xs">
-                  <i class="fa-solid fa-file-lines"></i> Ver / Reimprimir PDF
+                  <i class="fa-solid fa-file-lines"></i> Ver Documento / Descargar PDF
                 </button>
                 <button type="button" onclick="cancelarEdicionFolio()" title="Cancelar y volver a nuevo folio libre" class="px-3 py-2 bg-white hover:bg-amber-100 text-amber-900 border border-amber-300 text-xs font-semibold rounded-lg transition flex items-center gap-1">
                   <i class="fa-solid fa-xmark"></i> Salir de Edición
@@ -263,7 +263,7 @@
                     class="w-full text-xs rounded-lg border-amber-300 border p-2 focus:ring-2 focus:ring-segey-700 focus:outline-none bg-amber-50/50">
                   <p class="text-[10px] text-amber-700 mt-1"><i class="fa-solid fa-circle-info mr-1"></i>Escriba el nombre exacto de la dirección, departamento o coordinación.</p>
                 </div>
-                <input type="hidden" id="areaNotificadora">
+                <input type="hidden" id="areaNotificadora" required>
               </div>
 
               <div>
@@ -287,7 +287,7 @@
                   <p class="text-[10px] text-amber-700 mt-1"><i class="fa-solid fa-circle-info mr-1"></i>Escriba el nombre de quien elabora la solicitud.</p>
                 </div>
                 <!-- Campo con el valor real para el formulario / bitácora -->
-                <input type="hidden" id="responsableCaptura">
+                <input type="hidden" id="responsableCaptura" required>
               </div>
 
               <div>
@@ -394,10 +394,10 @@
               </div>
 
               <!-- Primer cuadro de texto: Nombre del Área o Nombre Actual si es Cambio de Nombre -->
-              <textarea id="nuevaDenominacion" rows="2" disabled
+              <textarea id="nuevaDenominacion" rows="2" required disabled
                 placeholder="PRIMERO SELECCIONE UN TIPO DE MOVIMIENTO ARRIBA (ALTA, BAJA, CAMBIO DE NOMBRE O CAMBIO DE DEPENDENCIA JERÁRQUICA)..."
                 style="text-transform: uppercase;"
-                oninput="const s = this.selectionStart, e = this.selectionEnd; this.value = this.value.toUpperCase(); if (typeof s === 'number') this.setSelectionRange(s, e);"
+                oninput="this.value = this.value.toUpperCase();"
                 class="w-full text-sm rounded-lg border-slate-200 border p-3 focus:outline-none uppercase bg-slate-100 text-slate-400 cursor-not-allowed select-none transition-all"></textarea>
 
               <!-- Menú desplegable de Unidad Administrativa de Destino (exclusivo para 'Cambio de dependencia jerárquica') -->
@@ -432,7 +432,7 @@
                 <textarea id="nuevoNombre" rows="2"
                   placeholder="ESPECIFIQUE EL NUEVO NOMBRE O DENOMINACIÓN QUE ADOPTARÁ EL ÁREA..."
                   style="text-transform: uppercase;"
-                  oninput="const s = this.selectionStart, e = this.selectionEnd; this.value = this.value.toUpperCase(); if (typeof s === 'number') this.setSelectionRange(s, e);"
+                  oninput="this.value = this.value.toUpperCase();"
                   class="w-full text-sm rounded-lg border-amber-300 border p-3 focus:ring-2 focus:ring-amber-500 focus:outline-none uppercase bg-white"></textarea>
                 <p class="text-[10.5px] text-amber-800 flex items-center gap-1">
                   <i class="fa-solid fa-circle-info"></i> El nuevo nombre aparecerá en el visualizador y en el PDF oficial justo debajo del nombre actual.
@@ -456,20 +456,20 @@
               </div>
 
               <div>
-                <label for="fechaActa" class="block text-xs font-semibold text-slate-700 mb-1">Fecha de constancia <span class="text-[10px] font-normal text-slate-500">(Opcional)</span></label>
-                <input type="date" id="fechaActa"
+                <label for="fechaActa" class="block text-xs font-semibold text-slate-700 mb-1">Fecha de constancia <span class="text-red-500">*</span></label>
+                <input type="date" id="fechaActa" required
                   class="w-full text-sm rounded-lg border-slate-300 border p-2.5 focus:ring-2 focus:ring-segey-700 focus:outline-none">
               </div>
 
               <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">Hora y Minutos <span class="text-[10px] font-normal text-slate-500">(Opcional)</span></label>
-                <input type="time" id="horaActa"
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Hora y Minutos <span class="text-red-500">*</span></label>
+                <input type="time" id="horaActa" required
                   class="w-full text-sm rounded-lg border-slate-300 border p-2.5 focus:ring-2 focus:ring-segey-700 focus:outline-none">
               </div>
 
               <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">Inmueble que Ocupa <span class="text-red-500">*</span></label>
-                <input type="text" id="inmueble" required placeholder="Ej. el Edificio Central de la Secretaría de Educación" value="el Edificio Central de la Secretaría de Educación"
+                <input type="text" id="inmueble" required placeholder="Ej. el Edificio Central de la Secretaría de Educación"
                   class="w-full text-sm rounded-lg border-slate-300 border p-2.5 focus:ring-2 focus:ring-segey-700 focus:outline-none">
               </div>
             </div>
@@ -514,7 +514,6 @@
                       <label class="block text-[11px] text-slate-500 mb-0.5 font-medium">2. Cargo o Puesto:</label>
                       <input type="text" id="titularUnidad1Cargo" required placeholder="Cargo o puesto del Titular 1"
                         class="w-full text-xs rounded-lg border-slate-300 border p-2 focus:ring-2 focus:ring-segey-700 focus:outline-none bg-white text-slate-800">
-                      <p id="msgCargoTitular1" class="hidden"></p>
                     </div>
                   </div>
                   <!-- Alerta de Vacante Titular 1 -->
@@ -556,7 +555,6 @@
                       <label id="lblTitularUnidad2Cargo" class="block text-[11px] text-slate-500 mb-0.5 font-medium">2. Cargo o Puesto:</label>
                       <input type="text" id="titularUnidad2Cargo" placeholder="Cargo o puesto del Jefe Inmediato"
                         class="w-full text-xs rounded-lg border-slate-300 border p-2 focus:ring-2 focus:ring-segey-700 focus:outline-none bg-white text-slate-800">
-                      <p id="msgCargoTitular2" class="hidden"></p>
                     </div>
                   </div>
                   <!-- Alerta de Vacante Titular 2 / Jefe Inmediato -->
@@ -602,9 +600,8 @@
                     </div>
                     <div>
                       <label class="block text-[11px] text-slate-500 mb-0.5 font-medium">2. Cargo o Puesto:</label>
-                      <input type="text" id="titularAreaCargo" list="datalist-puestos-segey" required placeholder="Cargo o puesto del Titular del Área"
+                      <input type="text" id="titularAreaCargo" required placeholder="Cargo o puesto del Titular del Área"
                         class="w-full text-xs rounded-lg border-slate-300 border p-2.5 focus:ring-2 focus:ring-segey-700 focus:outline-none bg-white text-slate-800">
-                      <p id="msgCargoArea1" class="hidden"></p>
                     </div>
                   </div>
                   <!-- Alerta de Vacante Titular de Área -->
@@ -646,9 +643,8 @@
                     </div>
                     <div>
                       <label class="block text-[11px] text-slate-500 mb-0.5 font-medium">2. Cargo o Puesto:</label>
-                      <input type="text" id="titularArea2Cargo" list="datalist-puestos-segey" placeholder="Cargo o puesto del Titular del Área de Destino"
+                      <input type="text" id="titularArea2Cargo" placeholder="Cargo o puesto del Titular del Área de Destino"
                         class="w-full text-xs rounded-lg border-slate-300 border p-2.5 focus:ring-2 focus:ring-emerald-600 focus:outline-none bg-white text-slate-800">
-                      <p id="msgCargoArea2" class="hidden"></p>
                     </div>
                   </div>
                   <!-- Alerta de Vacante Titular de Área (2) -->
@@ -662,8 +658,8 @@
                 </div>
               </div>
 
-              <!-- Testigos 1 y 2 (ocultos permanentemente) -->
-              <div id="containerTestigos" class="hidden grid grid-cols-1 md:grid-cols-2 gap-5">
+              <!-- Testigos 1 y 2 -->
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
                 <!-- Testigo 1 -->
                 <div class="bg-white p-3.5 rounded-xl border border-slate-200 space-y-2.5 shadow-xs">
                   <div class="flex items-center justify-between">
@@ -686,14 +682,13 @@
                   <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 border-t border-slate-100">
                     <div>
                       <label class="block text-[11px] text-slate-500 mb-0.5 font-medium">1. Nombre Completo:</label>
-                      <input type="text" id="testigo1Nombre" placeholder="Nombre completo del Testigo 1"
+                      <input type="text" id="testigo1Nombre" required placeholder="Nombre completo del Testigo 1"
                         class="w-full text-xs rounded-lg border-slate-300 border p-2 focus:ring-2 focus:ring-segey-700 focus:outline-none bg-white">
                     </div>
                     <div>
                       <label class="block text-[11px] text-slate-500 mb-0.5 font-medium">2. Cargo o Adscripción:</label>
-                      <input type="text" id="testigo1Cargo" placeholder="Cargo o función institucional"
+                      <input type="text" id="testigo1Cargo" required placeholder="Cargo o función institucional"
                         class="w-full text-xs rounded-lg border-slate-300 border p-2 focus:ring-2 focus:ring-segey-700 focus:outline-none bg-slate-50 text-slate-700">
-                      <p id="msgCargoTestigo1" class="hidden"></p>
                     </div>
                   </div>
                 </div>
@@ -720,14 +715,13 @@
                   <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 border-t border-slate-100">
                     <div>
                       <label class="block text-[11px] text-slate-500 mb-0.5 font-medium">1. Nombre Completo:</label>
-                      <input type="text" id="testigo2Nombre" placeholder="Nombre completo del Testigo 2"
+                      <input type="text" id="testigo2Nombre" required placeholder="Nombre completo del Testigo 2"
                         class="w-full text-xs rounded-lg border-slate-300 border p-2 focus:ring-2 focus:ring-segey-700 focus:outline-none bg-white">
                     </div>
                     <div>
                       <label class="block text-[11px] text-slate-500 mb-0.5 font-medium">2. Cargo o Adscripción:</label>
-                      <input type="text" id="testigo2Cargo" placeholder="Cargo o función institucional"
+                      <input type="text" id="testigo2Cargo" required placeholder="Cargo o función institucional"
                         class="w-full text-xs rounded-lg border-slate-300 border p-2 focus:ring-2 focus:ring-segey-700 focus:outline-none bg-slate-50 text-slate-700">
-                      <p id="msgCargoTestigo2" class="hidden"></p>
                     </div>
                   </div>
                 </div>
@@ -763,28 +757,18 @@
                 <select id="selectJustificacionPredefinida" onchange="handleSelectJustificacionPredefinida(this)"
                   class="w-full text-xs rounded-lg border-purple-300 border p-2 focus:ring-2 focus:ring-purple-500 focus:outline-none bg-white text-slate-800 font-semibold">
                   <option value="">-- Seleccione una opción predefinida para autocompletar --</option>
-                  <option value="__OTRO__">✳️ Otros (describir manualmente en el cuadro inferior)...</option>
+                  <option value="__OTRO__">✏️ Otros (describir manualmente en el cuadro inferior)...</option>
                 </select>
                 <p id="hintJustificacionPredefinida" class="text-[10.5px] text-purple-700 flex items-center gap-1">
                   <i class="fa-solid fa-circle-info"></i> Al elegir una opción, se copia al cuadro inferior y se deberá justificar la selección. Seleccione "Otros" para describir libremente si no encuentra la que aplique.
                 </p>
               </div>
 
-              <div class="relative space-y-1">
-                <textarea id="justificacion" rows="4" required maxlength="350" disabled
-                  placeholder="• Seleccione primero una opción del menú superior (o elija 'Otros') para escribir la justificación..."
-                  style="text-transform: uppercase;"
-                  oninput="const s = this.selectionStart, e = this.selectionEnd; this.value = this.value.toUpperCase(); if (typeof s === 'number') this.setSelectionRange(s, e); if (window.updateJustificacionCharCounter) window.updateJustificacionCharCounter();"
-                  class="w-full text-sm rounded-lg border-slate-300 border p-3 focus:ring-2 focus:ring-segey-700 focus:outline-none leading-relaxed uppercase transition-colors bg-slate-100 cursor-not-allowed text-slate-400 border-dashed"></textarea>
-                <div class="flex items-center justify-between text-[11px] px-1 text-slate-500">
-                  <span id="hint-justificacion-chars" class="flex items-center gap-1 text-slate-500">
-                    <i class="fa-solid fa-align-left text-slate-400"></i> Límite establecido: máximo 350 caracteres
-                  </span>
-                  <span id="badge-justificacion-chars" class="font-mono text-xs font-semibold px-2 py-0.5 rounded border transition-colors bg-slate-100 text-slate-600 border-slate-200">
-                    <span id="count-justificacion-chars">0</span> / 350 caracteres
-                  </span>
-                </div>
-              </div>
+              <textarea id="justificacion" rows="5" required
+                placeholder="SE HACE CONSTAR LOS SIGUIENTES MOVIMIENTOS DE CARÁCTER ADMINISTRATIVO..."
+                style="text-transform: uppercase;"
+                oninput="this.value = this.value.toUpperCase();"
+                class="w-full text-sm rounded-lg border-slate-300 border p-3 focus:ring-2 focus:ring-segey-700 focus:outline-none leading-relaxed uppercase"></textarea>
             </div>
           </div>
 
@@ -809,10 +793,10 @@
                 </div>
                 <select id="estatus" class="w-full text-sm rounded-lg border-slate-300 border p-2.5 focus:ring-2 focus:ring-segey-700 focus:outline-none bg-white font-medium">
                   <option value="Generada para Firma" selected>Generada (Listo para Firmar)</option>
-                  <option value="Modificación" disabled class="text-slate-400 bg-slate-50 italic">• Modificación (Disponible solo al cargar un folio guardado)</option>
+                  <option value="Modificación" disabled class="text-slate-400 bg-slate-50 italic">🔒 Modificación (Disponible solo al cargar un folio guardado)</option>
                   <option value="Borrador">Borrador (En proceso de integración)</option>
-                  <option value="Firmada y Concluida" disabled class="text-slate-400 bg-slate-50">• Firmada y Concluida (Exclusivo Administrador tras firmas físicas)</option>
-                  <option value="Inactivo" disabled class="text-slate-400 bg-slate-50">• Inactivo (Exclusivo Administrador para cancelar/reactivar)</option>
+                  <option value="Firmada y Concluida" disabled class="text-slate-400 bg-slate-50">🔒 Firmada y Concluida (Exclusivo Administrador tras firmas físicas)</option>
+                  <option value="Inactivo" disabled class="text-slate-400 bg-slate-50">🔒 Inactivo (Exclusivo Administrador para cancelar/reactivar)</option>
                 </select>
                 <p id="estatus-admin-hint" class="text-[10px] text-slate-500 mt-1">
                   <i class="fa-solid fa-circle-info mr-1"></i>Trámites nuevos inician como <strong>Generada (Listo para Firmar)</strong>. Si edita un folio existente, seleccione <strong>Modificación</strong>.
@@ -835,12 +819,11 @@
               <i class="fa-solid fa-cloud text-slate-300"></i> Autoguardado activo en segundo plano
             </span>
           </div>
-          <label id="container-modo-prueba" class="hidden w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-lg bg-amber-50 text-amber-900 border border-amber-300 cursor-pointer select-none shadow-xs" title="Genera el PDF sin registrarlo en bitácora ni en Google Sheets (Solo Admin)">
-            <input type="checkbox" id="toggleModoPrueba" class="rounded border-amber-400 text-amber-600 focus:ring-amber-500">
-            <span>Modo Prueba</span>
-          </label>
-          <button type="button" onclick="previewCurrentForm()" class="w-full sm:w-auto px-6 py-2.5 rounded-lg bg-segey-800 hover:bg-segey-900 text-white text-sm font-bold shadow-md hover:shadow transition flex items-center justify-center gap-2">
+          <button type="button" onclick="previewCurrentForm()" class="w-full sm:w-auto px-5 py-2.5 rounded-lg border border-slate-300 text-slate-700 text-sm font-semibold hover:bg-slate-100 transition flex items-center justify-center gap-2">
               <i class="fa-solid fa-eye"></i> Previsualizar Documento
+            </button>
+            <button type="submit" id="btn-submit-form" class="w-full sm:w-auto px-6 py-2.5 rounded-lg bg-segey-800 hover:bg-segey-900 text-white text-sm font-bold shadow-md hover:shadow transition flex items-center justify-center gap-2">
+              <i class="fa-solid fa-floppy-disk"></i> Guardar Constancia
             </button>
           </div>
         </form>
@@ -853,32 +836,32 @@
     <section id="tab-preview" class="tab-content hidden">
 
       <!-- Barra de herramientas superior -->
-      <div class="no-print mb-6 bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        <div class="flex items-center gap-3 min-w-0">
-          <div class="w-9 h-9 rounded-full bg-red-100 text-red-700 flex items-center justify-center font-bold shrink-0">
+      <div class="mb-6 bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-full bg-red-100 text-red-700 flex items-center justify-center font-bold">
             <i class="fa-solid fa-file-pdf text-lg"></i>
           </div>
-          <div class="min-w-0">
+          <div>
             <h3 class="text-sm font-bold text-slate-800">Vista del Documento Oficial</h3>
             <p class="text-xs text-slate-500">Diseño institucional sin cuadros ni líneas de tabla, listo para descarga directa en PDF.</p>
           </div>
         </div>
 
-        <div class="flex flex-wrap items-center justify-end gap-2 w-full lg:w-auto shrink-0">
-          <button onclick="handleBackFromPreview()" class="px-3 py-2 text-xs font-semibold rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-100 transition flex items-center justify-center gap-1.5 whitespace-nowrap" title="Regresar a la captura">
+        <div class="flex items-center gap-2.5 w-full sm:w-auto">
+          <button onclick="handleBackFromPreview()" class="flex-1 sm:flex-none px-3.5 py-2.5 text-xs font-semibold rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-100 transition flex items-center justify-center gap-1.5" title="Regresar a la captura">
             <i class="fa-solid fa-arrow-left"></i> <span id="lbl-btn-back-from-preview">Volver</span>
           </button>
-          <button type="button" id="btn-submit-form" onclick="handleFormSubmit(event)" class="px-3.5 py-2 text-xs font-bold rounded-lg bg-segey-800 hover:bg-segey-900 text-white shadow transition flex items-center justify-center gap-1.5 whitespace-nowrap">
-            <i class="fa-solid fa-floppy-disk"></i> Guardar Constancia
+          <button id="btn-print-browser" onclick="window.print()" class="hidden sm:flex px-3 py-2.5 text-xs font-semibold rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 shadow-xs transition items-center justify-center gap-1.5" title="Imprimir directamente o guardar como PDF vectorial con el navegador">
+            <i class="fa-solid fa-print"></i> <span>Imprimir</span>
           </button>
-          <button id="btn-download-pdf" onclick="downloadCurrentDocumentPDF()" class="px-3.5 py-2 text-xs font-bold rounded-lg bg-red-700 hover:bg-red-800 text-white shadow transition flex items-center justify-center gap-1.5 whitespace-nowrap">
+          <button id="btn-download-pdf" onclick="downloadCurrentDocumentPDF()" class="flex-1 sm:flex-none px-4 py-2.5 text-xs font-bold rounded-lg bg-red-700 hover:bg-red-800 text-white shadow transition flex items-center justify-center gap-2">
             <i class="fa-solid fa-file-pdf"></i> Descargar PDF Oficial
           </button>
         </div>
       </div>
 
       <!-- Alerta visual de Formulario Incompleto en Vista Previa -->
-      <div id="banner-preview-incompleto" class="no-print hidden mb-6 bg-rose-50 border border-rose-300 text-rose-950 p-4 rounded-xl text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
+      <div id="banner-preview-incompleto" class="hidden mb-6 bg-rose-50 border border-rose-300 text-rose-950 p-4 rounded-xl text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
         <div class="flex items-start sm:items-center gap-3">
           <div class="w-8 h-8 rounded-full bg-rose-200 text-rose-800 flex items-center justify-center shrink-0 font-bold">
             <i class="fa-solid fa-triangle-exclamation text-sm"></i>
@@ -953,7 +936,7 @@
               <div class="pl-3 space-y-1 text-[10pt] text-left">
                 <p>Se determinó la modificación conforme a lo siguiente:</p>
                 <div class="grid grid-cols-12 gap-1 items-center my-0.5 text-[10pt]">
-                  <div class="col-span-12 sm:col-span-3 font-bold">⬢ Tipo de movimiento:</div>
+                  <div class="col-span-12 sm:col-span-3 font-bold">• Tipo de movimiento:</div>
                   <div class="col-span-12 sm:col-span-9 flex flex-wrap gap-x-4 gap-y-1 items-center">
                     <span style="white-space: nowrap; display: inline-block;">
                       <span id="chk-alta" class="font-mono font-bold" style="white-space: pre;">[ &nbsp; ]</span>&nbsp;Alta
@@ -970,7 +953,7 @@
                   </div>
                 </div>
                 <div>
-                  <span class="font-bold">⬢ Nombre del área o adscripción:</span>
+                  <span class="font-bold">• Nombre del área o adscripción:</span>
                   <span id="doc-nueva-denominacion" class="inline font-normal ml-1 text-slate-900 uppercase">Nombre del área o adscripción determinada...</span>
                 </div>
               </div>
@@ -980,7 +963,7 @@
             <div>
               <div class="font-bold text-[10pt] mb-1 uppercase tracking-wide text-slate-900 text-left">II. GENERALES</div>
               <p class="text-justify mb-2 leading-relaxed">
-                En el municipio de <span id="doc-municipio" class="font-bold">Mérida</span>, del Estado de Yucatán, siendo las <span id="doc-hora" class="font-bold">10</span> horas con <span id="doc-minutos" class="font-bold">00</span> minutos del día <span id="doc-dia" class="font-bold">15</span> del mes de <span id="doc-mes" class="font-bold">Noviembre</span> del año <span id="doc-anio" class="font-bold">2026</span>, constituidos en el inmueble que ocupa <span id="doc-inmueble" class="font-bold">el Edificio Central de la Secretaría de Educación</span> ubicado en domicilio conocido, se encuentran reunidos los siguientes representantes de la Secretaría de Educación involucrados:
+                En el municipio de <span id="doc-municipio" class="font-bold">Mérida</span>, del Estado de Yucatán, siendo las <span id="doc-hora" class="font-bold">10</span> horas con <span id="doc-minutos" class="font-bold">00</span> minutos del día <span id="doc-dia" class="font-bold">15</span> del mes de <span id="doc-mes" class="font-bold">Noviembre</span> del año <span id="doc-anio" class="font-bold">2026</span>, constituidos en el inmueble que ocupa <span id="doc-inmueble" class="font-bold">el Edificio Central de la Secretaría de Educación</span> ubicada en domicilio conocido, se encuentran reunidos los siguientes representantes de la Secretaría de Educación involucrados:
               </p>
 
               <!-- Comparecientes con Nombre y Cargo capturados por separado -->
@@ -1014,7 +997,7 @@
             <div>
               <div class="font-bold text-[10pt] mb-1 uppercase tracking-wide text-slate-900 text-left">III. JUSTIFICACIÓN Y MOTIVOS DEL CAMBIO</div>
               <div class="pl-3 space-y-1 text-[10pt]">
-                <p class="italic text-[10.5pt] text-slate-700">Se hace constar los siguientes movimientos de carácter administrativo⬦</p>
+                <p class="italic text-[10.5pt] text-slate-700">Se hace constar los siguientes movimientos de carácter administrativo…</p>
                 <div id="doc-justificacion" class="text-justify leading-relaxed whitespace-pre-wrap font-normal text-slate-900 uppercase">
                   Texto explicativo de la justificación administrativa...
                 </div>
@@ -1112,7 +1095,7 @@
         <!-- ========================================================= -->
         <!-- CONTROL LATERAL (Sidebar de Navegación del Administrador) -->
         <!-- ========================================================= -->
-        <aside class="lg:col-span-3 lg:sticky lg:top-4 space-y-4">
+        <aside id="registry-sidebar" class="lg:col-span-3 lg:sticky lg:top-4 space-y-4">
           <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm space-y-3">
             <div class="flex items-center justify-between pb-3 border-b border-slate-100">
               <div class="flex items-center gap-2.5">
@@ -1124,9 +1107,14 @@
                   <p class="text-[10px] text-slate-500">Bitácora y Modificaciones</p>
                 </div>
               </div>
-              <span class="text-[10px] bg-emerald-50 text-emerald-700 font-bold px-2 py-0.5 rounded-full border border-emerald-200 flex items-center gap-1">
-                <i class="fa-solid fa-shield-halved text-emerald-600"></i> Admin
-              </span>
+              <div class="flex items-center gap-1.5">
+                <span class="text-[10px] bg-emerald-50 text-emerald-700 font-bold px-2 py-0.5 rounded-full border border-emerald-200 flex items-center gap-1">
+                  <i class="fa-solid fa-shield-halved text-emerald-600"></i> Admin
+                </span>
+                <button type="button" onclick="toggleRegistrySidebar()" title="Ocultar Panel de Control" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900 flex items-center justify-center transition">
+                  <i class="fa-solid fa-angles-left text-xs"></i>
+                </button>
+              </div>
             </div>
 
             <!-- Menú de Selección de Secciones -->
@@ -1237,7 +1225,12 @@
         <!-- ========================================================= -->
         <!-- CONTENIDO PRINCIPAL SEGÚN SECCIÓN SELECCIONADA           -->
         <!-- ========================================================= -->
-        <div class="lg:col-span-9 space-y-6">
+        <div id="registry-main-content" class="lg:col-span-9 space-y-6">
+          <div id="btn-show-registry-sidebar-wrap" class="hidden">
+            <button type="button" onclick="toggleRegistrySidebar()" class="inline-flex items-center gap-2 px-3 py-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-lg text-xs font-semibold shadow-xs transition">
+              <i class="fa-solid fa-angles-right text-segey-800"></i> Mostrar Panel de Control
+            </button>
+          </div>
 
           <!-- 1. SECCIÓN: REGISTROS DE CONSTANCIAS (Primero en verse) -->
           <div id="sec-registry-constancias" class="space-y-6">
@@ -1359,10 +1352,10 @@
                 <label class="block text-xs font-semibold text-slate-600 mb-1">Semáforo de Firmas:</label>
                 <select id="filter-semaforo" onchange="renderTable()" class="w-full text-xs p-2 rounded-lg border border-slate-300 focus:outline-none bg-white">
                   <option value="">Todos los tiempos</option>
-                  <option value="verde">• En tiempo (≤ 5 días)</option>
-                  <option value="amarillo">• Pendiente (6 a 14 días)</option>
-                  <option value="rojo">• Demorada (≤ 15 días)</option>
-                  <option value="concluido">✓ Concluida / Firmada</option>
+                  <option value="verde">🟢 En tiempo (≤ 5 días)</option>
+                  <option value="amarillo">🟡 Pendiente (6 a 14 días)</option>
+                  <option value="rojo">🔴 Demorada (≥ 15 días)</option>
+                  <option value="concluido">✅ Concluida / Firmada</option>
                 </select>
               </div>
               <div>
@@ -1375,6 +1368,12 @@
               <option value="Borrador">Borrador</option>
               <option value="Inactivo">Inactivos (Eliminados / Cancelados)</option>
             </select>
+          </div>
+
+          <div class="flex items-end">
+            <button type="button" onclick="clearRegistryFilters()" class="w-full sm:w-auto px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 rounded-lg text-xs font-semibold transition flex items-center justify-center gap-1.5">
+              <i class="fa-solid fa-filter-circle-xmark text-slate-500"></i> Borrar filtros
+            </button>
           </div>
         </div>
       </div>
@@ -1579,14 +1578,9 @@
               </p>
             </div>
           </div>
-          <div class="flex items-center gap-2 self-start sm:self-auto flex-wrap">
-            <button onclick="syncJustificacionesFromGoogleSheets(true)" title="Sincronizar motivos desde la hoja de Google Sheets en tiempo real" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-purple-600 hover:bg-purple-500 text-white border border-purple-400/40 transition flex items-center gap-1.5 shadow-xs">
-              <i class="fa-solid fa-cloud-arrow-down" id="icon-sync-justificaciones"></i> Sincronizar con Google Sheets
-            </button>
-            <button onclick="restoreDefaultJustificaciones()" title="Restablecer motivos predeterminados de la SEGEY" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-white/10 hover:bg-white/20 text-slate-200 hover:text-white border border-white/15 transition flex items-center gap-1.5">
-              <i class="fa-solid fa-arrow-rotate-left"></i> Restablecer Oficiales
-            </button>
-          </div>
+          <button onclick="restoreDefaultJustificaciones()" title="Restablecer motivos predeterminados de la SEGEY" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-white/10 hover:bg-white/20 text-slate-200 hover:text-white border border-white/15 transition flex items-center gap-1.5 self-start sm:self-auto">
+            <i class="fa-solid fa-arrow-rotate-left"></i> Restablecer Oficiales
+          </button>
         </div>
 
         <!-- Pestañas por Categoría (Tipo de Movimiento) -->
@@ -2041,7 +2035,7 @@
             <i class="fa-solid fa-triangle-exclamation"></i>
           </div>
           <div>
-            <h3 class="text-base font-bold text-slate-900">Confirmar Anulación del Folio</h3>
+            <h3 class="text-base font-bold text-slate-900">Confirmar Eliminación Definitiva</h3>
             <p class="text-xs text-slate-500">Se requiere confirmación explícita para borrar los registros.</p>
           </div>
         </div>
@@ -2052,7 +2046,7 @@
 
       <div class="space-y-3 text-xs text-slate-700">
         <p class="font-medium text-slate-800">
-          ¿Está seguro de marcar como anuladas <strong id="modal-eliminar-total" class="text-rose-600 font-bold">0 constancias</strong> seleccionadas? El folio se conservará y no se reutilizará.
+          ¿Está seguro de eliminar definitivamente <strong id="modal-eliminar-total" class="text-rose-600 font-bold">0 constancias</strong> seleccionadas?
         </p>
 
         <!-- Lista scrollable de registros seleccionados -->
@@ -2075,7 +2069,7 @@
           Cancelar
         </button>
         <button type="button" id="btn-confirmar-borrado-definitivo" onclick="confirmarBorradoDefinitivo()" class="px-4 py-2 text-xs font-bold rounded-lg bg-rose-600 hover:bg-rose-700 text-white flex items-center gap-1.5 shadow transition">
-          <i class="fa-solid fa-ban"></i> Sí, Marcar como Anuladas
+          <i class="fa-solid fa-trash-can"></i> Sí, Eliminar Definitivamente
         </button>
       </div>
     </div>
@@ -2350,7 +2344,7 @@
           <label class="block text-xs font-semibold text-slate-700 mb-1">Contraseña</label>
           <div class="relative">
             <i class="fa-solid fa-key absolute left-3 top-2.5 text-slate-400 text-xs"></i>
-            <input type="password" id="admin-password-input" required placeholder="⬢⬢⬢⬢⬢⬢⬢⬢" autocomplete="current-password"
+            <input type="password" id="admin-password-input" required placeholder="••••••••" autocomplete="current-password"
               class="w-full text-xs pl-8 pr-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-segey-700">
           </div>
         </div>
@@ -2571,7 +2565,7 @@
 
           <!-- Pie institucional del Reporte -->
           <div class="pt-4 border-t border-slate-200 text-center text-[10px] text-slate-400">
-            Documento emitido por el Sistema Institucional de Constancias de Cambios ⬢ Departamento de Innovación y Mejora Continua (DIMC)
+            Documento emitido por el Sistema Institucional de Constancias de Cambios • Departamento de Innovación y Mejora Continua (DIMC)
           </div>
         </div>
       </div>
@@ -2585,11 +2579,9 @@
   </div>
 
   <!-- Scripts -->
-  <script src="assets/catalogo_organico.js?v=202612171235"></script>
-  <script src="assets/mapa_jefes_inmediatos.js?v=202612171235"></script>
-  <script src="assets/mapa_areas_subordinadas.js?v=202612171235"></script>
-  <!-- Datalist dinámico de puestos permitidos (Reporte_Funcionarios) -->
-  <datalist id="datalist-puestos-segey"></datalist>
-  <script src="app.js?v=202612171235"></script>
+  <script src="assets/catalogo_organico.js?v=2.7.0"></script>
+  <script src="assets/mapa_jefes_inmediatos.js?v=2.7.0"></script>
+  <script src="assets/mapa_areas_subordinadas.js?v=2.7.0"></script>
+  <script src="app.js?v=2.7.4"></script>
 </body>
 </html>

@@ -574,7 +574,7 @@ const DEFAULT_LAYOUT_HTML = `
   <div>
     <div class="font-bold text-[10pt] mb-1 uppercase tracking-wide text-slate-900 text-left">II. GENERALES</div>
     <p class="text-justify mb-2 leading-relaxed">
-      En el municipio de <span class="font-bold">{{municipio}}</span>, del Estado de Yucatán, siendo las <span class="font-bold">{{horas}}</span> horas con <span class="font-bold">{{minutos}}</span> minutos del día <span class="font-bold">{{dia}}</span> del mes de <span class="font-bold">{{mes}}</span> del año <span class="font-bold">20{{anio}}</span>, constituidos en el inmueble que ocupa <span class="font-bold">{{inmueble}}</span> ubicado en domicilio conocido, se encuentran reunidos los siguientes representantes de la Secretaría de Educación involucrados:
+      En el municipio de <span class="font-bold">{{municipio}}</span>, del Estado de Yucatán, siendo las <span class="font-bold">{{horas}}</span> horas con <span class="font-bold">{{minutos}}</span> minutos del día <span class="font-bold">{{dia}}</span> del mes de <span class="font-bold">{{mes}}</span> del año <span class="font-bold">20{{anio}}</span>, constituidos en el inmueble que ocupa <span class="font-bold">{{inmueble}}</span> ubicada en domicilio conocido, se encuentran reunidos los siguientes representantes de la Secretaría de Educación involucrados:
     </p>
 
     <!-- Comparecientes -->
@@ -709,9 +709,6 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   initAllSearchableComboboxes();
   inicializarValidacionCargos();
-  if (typeof syncPuestosPermitidosFromGoogleSheets === 'function') {
-    syncPuestosPermitidosFromGoogleSheets();
-  }
 });
 
 /**
@@ -1246,7 +1243,8 @@ function initAllSearchableComboboxes() {
   initSearchableCombobox('selectAreaCambioNombre', 'Buscar área o departamento que cambia de nombre...');
   initSearchableCombobox('selectAreaCambioDep', 'Buscar área o departamento a transferir...');
   initSearchableCombobox('selectUnidadDestinoCambioDep', 'Buscar unidad administrativa de destino...');
-  // Testigos ocultos permanentemente (no inicializar comboboxes)
+  initSearchableCombobox('selectTestigo1', 'Buscar puesto o persona del Testigo 1...');
+  initSearchableCombobox('selectTestigo2', 'Buscar puesto o persona del Testigo 2...');
 
   // Sincronizar visibilidad del botón de vaciado (X) al editar manualmente los campos de titulares
   ['titularUnidad1Nombre', 'titularUnidad1Cargo', 'titularUnidad2Nombre', 'titularUnidad2Cargo', 'titularAreaNombre', 'titularAreaCargo'].forEach(id => {
@@ -1781,7 +1779,7 @@ const BITACORA_API_TOKEN = 'DIMC_SEGEY_2026_x89aF49bQ2wL';
 
 function getLoggedUser() {
   try {
-    const raw = sessionStorage.getItem(USER_SESSION_KEY);
+    const raw = localStorage.getItem(USER_SESSION_KEY);
     return raw ? JSON.parse(raw) : null;
   } catch (e) {
     return null;
@@ -1789,7 +1787,7 @@ function getLoggedUser() {
 }
 
 function isUserLoggedIn() {
-  return sessionStorage.getItem(ADMIN_AUTH_KEY) === 'true' && Boolean(getLoggedUser());
+  return localStorage.getItem(ADMIN_AUTH_KEY) === 'true' && Boolean(getLoggedUser());
 }
 
 /**
@@ -1949,14 +1947,14 @@ async function handleAdminLoginSubmit(event) {
     const result = await resp.json();
 
     if (result && result.status === 'success' && result.user) {
-      sessionStorage.setItem(ADMIN_AUTH_KEY, 'true');
-      sessionStorage.setItem(USER_SESSION_KEY, JSON.stringify(result.user));
+      localStorage.setItem(ADMIN_AUTH_KEY, 'true');
+      localStorage.setItem(USER_SESSION_KEY, JSON.stringify(result.user));
       if (result.token) {
-        sessionStorage.setItem(AUTH_TOKEN_KEY, result.token);
+        localStorage.setItem(AUTH_TOKEN_KEY, result.token);
       } else if (result.apiToken) {
-        sessionStorage.setItem(AUTH_TOKEN_KEY, result.apiToken);
+        localStorage.setItem(AUTH_TOKEN_KEY, result.apiToken);
       } else {
-        sessionStorage.setItem(AUTH_TOKEN_KEY, BITACORA_API_TOKEN);
+        localStorage.setItem(AUTH_TOKEN_KEY, BITACORA_API_TOKEN);
       }
       closeAdminLoginModal();
       updateAdminUI();
@@ -1998,9 +1996,9 @@ async function handleAdminLoginSubmit(event) {
 }
 
 function adminLogout() {
-  sessionStorage.removeItem(ADMIN_AUTH_KEY);
-  sessionStorage.removeItem(USER_SESSION_KEY);
-  sessionStorage.removeItem(AUTH_TOKEN_KEY);
+  localStorage.removeItem(ADMIN_AUTH_KEY);
+  localStorage.removeItem(USER_SESSION_KEY);
+  localStorage.removeItem(AUTH_TOKEN_KEY);
   updateAdminUI();
   switchTab('tab-form');
   showToast('Sesión de usuario finalizada.');
@@ -2020,17 +2018,6 @@ function updateAdminUI() {
   const loggedBadge = document.getElementById('admin-logged-in-badge');
   const userNameEl = document.getElementById('user-badge-name');
   const userRoleEl = document.getElementById('user-badge-role');
-
-  const contModoPrueba = document.getElementById('container-modo-prueba');
-  const chkModoPrueba = document.getElementById('toggleModoPrueba');
-  if (contModoPrueba) {
-    if (superAdmin) {
-      contModoPrueba.classList.remove('hidden');
-    } else {
-      contModoPrueba.classList.add('hidden');
-      if (chkModoPrueba) chkModoPrueba.checked = false;
-    }
-  }
 
   if (isLogged && user) {
     if (userNameEl) {
@@ -5768,61 +5755,6 @@ const REGLAS_MANDOS_MEDIOS = [
   /^tutor[a]?/i,
 ];
 
-let PUESTOS_CATALOGO_REMOTO = [];
-try {
-  const cachedPuestos = localStorage.getItem('segey_puestos_catalogo_cache');
-  if (cachedPuestos) {
-    const parsedPuestos = JSON.parse(cachedPuestos);
-    if (Array.isArray(parsedPuestos)) PUESTOS_CATALOGO_REMOTO = parsedPuestos;
-  }
-} catch (e) {}
-
-function normalizarGeneroPuesto(str) {
-  return normalizeText(str)
-    .replace(/\b(secretari)[oa]\b/g, '$1o')
-    .replace(/\b(subsecretari)[oa]\b/g, '$1o')
-    .replace(/\b(director)a?\b/g, '$1')
-    .replace(/\b(subdirector)a?\b/g, '$1')
-    .replace(/\b(coordinador)a?\b/g, '$1')
-    .replace(/\b(jef)[ea]\b/g, '$1e')
-    .replace(/\b(encargad)[oa]\b/g, '$1o')
-    .replace(/\b(supervisor)a?\b/g, '$1')
-    .replace(/\b(asesor)a?\b/g, '$1')
-    .replace(/\b(tutor)a?\b/g, '$1')
-    .replace(/\b(juridic)[oa]\b/g, '$1o')
-    .replace(/\b(tecnic)[oa]\b/g, '$1o')
-    .replace(/\b(administrativ)[oa]\b/g, '$1o')
-    .replace(/\b(academic)[oa]\b/g, '$1o');
-}
-
-function poblarDatalistPuestos(puestos) {
-  const dl = document.getElementById('datalist-puestos-segey');
-  if (!dl || !Array.isArray(puestos)) return;
-  dl.innerHTML = puestos.map(p => `<option value="${escapeHtml(p)}"></option>`).join('');
-}
-
-async function syncPuestosPermitidosFromGoogleSheets() {
-  if (PUESTOS_CATALOGO_REMOTO.length > 0) {
-    poblarDatalistPuestos(PUESTOS_CATALOGO_REMOTO);
-  }
-  try {
-    const webhook = (typeof getWebhookUrl === 'function' ? getWebhookUrl() : '') || DEFAULT_WEBHOOK_URL;
-    if (!webhook) return;
-    const res = await fetch(`${webhook}?action=getPuestosPermitidos&t=${Date.now()}`);
-    if (!res.ok) return;
-    const data = await res.json();
-    if (data && data.status === 'success' && Array.isArray(data.puestos) && data.puestos.length > 0) {
-      PUESTOS_CATALOGO_REMOTO = data.puestos;
-      poblarDatalistPuestos(data.puestos);
-      try {
-        localStorage.setItem('segey_puestos_catalogo_cache', JSON.stringify(data.puestos));
-      } catch (e) {}
-    }
-  } catch (err) {
-    console.warn('No se pudo sincronizar puestos permitidos desde Google Sheets:', err);
-  }
-}
-
 function validarCargoEnCatalogo(cargo) {
   if (!cargo || !cargo.trim()) return { valido: false, sugerencias: [] };
   const p = cargo.trim();
@@ -5839,36 +5771,20 @@ function validarCargoEnCatalogo(cargo) {
     if (pNorm.startsWith(exc)) return { valido: false, sugerencias: [] };
   }
 
-  // 2. Verificar contra catálogo remoto de 'Reporte_Funcionarios' (Puesto Catálogo) si está cargado
-  if (Array.isArray(PUESTOS_CATALOGO_REMOTO) && PUESTOS_CATALOGO_REMOTO.length > 0) {
-    const pGen = normalizarGeneroPuesto(p);
-    const matchRemoto = PUESTOS_CATALOGO_REMOTO.find(item => {
-      const iGen = normalizarGeneroPuesto(item);
-      return pGen === iGen || pGen.startsWith(iGen + ' ') || iGen.startsWith(pGen + ' ');
-    });
-    if (matchRemoto) return { valido: true, sugerencias: [matchRemoto] };
-  }
-
-  // 3. Verificar contra reglas de Mandos Altos (13 niveles oficiales, m/f)
+  // 2. Verificar contra reglas de Mandos Altos (13 niveles oficiales, m/f)
   const reglaCoincidente = REGLAS_MANDOS_PERMITIDOS.find(r => r.regex.test(p));
   if (reglaCoincidente) return { valido: true, sugerencias: [reglaCoincidente.etiqueta] };
 
-  // 4. Verificar si es Mando Medio (elegible pero no Mando Alto)
+  // 3. Verificar si es Mando Medio (elegible pero no Mando Alto)
   const esMedioElegible = REGLAS_MANDOS_MEDIOS.some(r => r.test(p));
   if (esMedioElegible) return { valido: true, sugerencias: [] };
 
-  // 5. No coincide → buscar sugerencias por primeras letras
+  // 4. No coincide → buscar sugerencias por primeras letras
   const prefijo4 = pNorm.substring(0, 4);
-  let sugerencias = [];
-  if (Array.isArray(PUESTOS_CATALOGO_REMOTO) && PUESTOS_CATALOGO_REMOTO.length > 0) {
-    sugerencias = PUESTOS_CATALOGO_REMOTO.filter(item => normalizeText(item).startsWith(prefijo4)).slice(0, 3);
-  }
-  if (sugerencias.length === 0) {
-    sugerencias = REGLAS_MANDOS_PERMITIDOS
-      .filter(r => normalizeText(r.etiqueta).startsWith(prefijo4))
-      .map(r => r.etiqueta)
-      .slice(0, 3);
-  }
+  const sugerencias = REGLAS_MANDOS_PERMITIDOS
+    .filter(r => normalizeText(r.etiqueta).startsWith(prefijo4))
+    .map(r => r.etiqueta)
+    .slice(0, 3);
   return { valido: false, sugerencias };
 }
 
@@ -6872,10 +6788,10 @@ function handleTipoMovimientoChange() {
       if (a2Nom) { a2Nom.required = false; a2Nom.value = ''; }
       if (a2Car) a2Car.value = '';
 
-      // Testigo (1) y Testigo (2) ocultos permanentemente en todos los casos
-      if (contTestigo2) contTestigo2.classList.add('hidden');
-      if (test2Nom) { test2Nom.required = false; test2Nom.value = ''; }
-      if (test2Car) { test2Car.required = false; test2Car.value = ''; }
+      // En Cambio de Dependencia Jerárquica: Se muestran Testigo (1) y Testigo (2) (5 firmas en total)
+      if (contTestigo2) contTestigo2.classList.remove('hidden');
+      if (test2Nom) test2Nom.required = true;
+      if (test2Car) test2Car.required = true;
       if (lblTestigo1) lblTestigo1.innerHTML = '<i class="fa-solid fa-users text-segey-700"></i> Testigo (1) <span class="text-red-500">*</span>';
       if (badgeTestigo1) {
         if (respValFinal) {
@@ -7155,24 +7071,6 @@ function initQueryParams() {
 
 let isSubmittingForm = false;
 
-const DUPLICATE_COMPARISON_FIELDS = [
-  'areaNotificadora', 'responsableCaptura', 'municipio', 'fechaActa', 'horaActa',
-  'inmueble', 'tipoMovimiento', 'nuevaDenominacion', 'unidadDestino', 'justificacion',
-  'titularUnidad1Nombre', 'titularUnidad1Cargo', 'titularUnidad2Nombre', 'titularUnidad2Cargo',
-  'titularAreaNombre', 'titularAreaCargo', 'titularArea2Nombre', 'titularArea2Cargo',
-  'testigo1Nombre', 'testigo1Cargo', 'testigo2Nombre', 'testigo2Cargo', 'estatus', 'observaciones'
-];
-
-function normalizeDuplicateValue(value) {
-  return String(value ?? '').trim().replace(/\s+/g, ' ');
-}
-
-function sameSavedRecordContent(existing, candidate) {
-  return DUPLICATE_COMPARISON_FIELDS.every(field =>
-    normalizeDuplicateValue(existing[field]) === normalizeDuplicateValue(candidate[field])
-  );
-}
-
 function generateNextFolio() {
   const anio = new Date().getFullYear();
   let maxNum = 0;
@@ -7225,11 +7123,10 @@ function switchTab(tabId, preserveRecord = false) {
     }
   }
 
-  // Al volver al formulario, mantener intacto el folio asignado en ese momento;
-  // solo generar uno si el campo está completamente vacío.
+  // Si se regresa al formulario para capturar un nuevo documento, asegurar folio libre no duplicado
   if (tabId === 'tab-form' && !editingRecordId) {
     const folioInput = document.getElementById('folioControl');
-    if (folioInput && !folioInput.value) {
+    if (folioInput && (!folioInput.value || records.some(r => r.folio === folioInput.value))) {
       folioInput.value = generateNextFolio();
     }
   }
@@ -7276,16 +7173,11 @@ function switchTab(tabId, preserveRecord = false) {
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
-async function handleFormSubmit(event) {
+function handleFormSubmit(event) {
   event.preventDefault();
 
   if (isAuditoriaUser()) {
     showToast('El perfil de Auditoría tiene acceso exclusivo a consulta y descarga de reportes.', 'error');
-    return;
-  }
-
-  if (typeof isSuperAdmin === 'function' && isSuperAdmin() && document.getElementById('toggleModoPrueba')?.checked) {
-    showToast('Modo Prueba activo: no se guardará en bitácora ni en Google Sheets. Use "Descargar PDF Oficial" para obtener el PDF de prueba.', 'warning');
     return;
   }
 
@@ -7305,20 +7197,6 @@ async function handleFormSubmit(event) {
   }
 
   isSubmittingForm = true;
-
-  // Si el folio actual ya fue guardado en esta sesión y no está en modo edición explícito,
-  // confirmar con el usuario para actualizar ese mismo registro sin crear otro folio.
-  const currentFolioVal = (document.getElementById('folioControl')?.value || '').trim();
-  if (!editingRecordId && currentFolioVal) {
-    const existingByFolio = records.find(r => r.folio === currentFolioVal);
-    if (existingByFolio) {
-      if (!confirm(`Se actualizará el registro guardado con el folio ${currentFolioVal}.\n\n¿Desea continuar y guardar los cambios en este mismo folio?`)) {
-        isSubmittingForm = false;
-        return;
-      }
-      editingRecordId = existingByFolio.id;
-    }
-  }
 
   try {
   const areaNotificadora = document.getElementById('areaNotificadora').value.trim();
@@ -7347,23 +7225,11 @@ async function handleFormSubmit(event) {
     return;
   }
   
-  // Reservar el folio en Google Sheets antes de crear una constancia nueva.
+  // Validación estricta anti-duplicados:
+  // Si no se proporcionó folio o si ya existe en la bitácora asignado a otro registro, generar automáticamente el siguiente
   let folio = document.getElementById('folioControl').value.trim();
-  const localRecordWithFolio = records.some(record => record.folio === folio);
-  if (!editingRecordId && !localRecordWithFolio) {
-    const reservedFolio = await reserveCentralFolio();
-    if (!reservedFolio) {
-      saveDraftToStorage();
-      showToast('No se puede guardar: Google Sheets no está disponible para reservar un folio único. La información quedó como borrador local.', 'warning');
-      isSubmittingForm = false;
-      return;
-    }
-    folio = reservedFolio;
-    const folioInput = document.getElementById('folioControl');
-    if (folioInput) folioInput.value = folio;
-  }
-
-  if (!folio) {
+  const folioExists = records.some(r => r.folio === folio && r.id !== editingRecordId);
+  if (!folio || folioExists) {
     folio = generateNextFolio();
     const folioInp = document.getElementById('folioControl');
     if (folioInp) folioInp.value = folio;
@@ -7511,42 +7377,6 @@ async function handleFormSubmit(event) {
     observaciones
   };
 
-  // Evitar duplicados por doble clic o por volver a presionar Guardar.
-  if (!editingRecordId) {
-    const existingIdxByFolio = records.findIndex(record => record.folio === folio);
-    if (existingIdxByFolio !== -1) {
-      const existing = records[existingIdxByFolio];
-
-      if (sameSavedRecordContent(existing, recordData)) {
-        currentRenderedRecord = existing;
-        renderDocument(existing);
-        showToast('Esta constancia ya fue guardada.', 'info');
-        isSubmittingForm = false;
-        switchTab('tab-preview', true);
-        return;
-      }
-
-      const confirmUpdate = window.confirm(
-        `El folio ${folio} ya existe y contiene información diferente. ¿Desea actualizar ese registro?`
-      );
-      if (!confirmUpdate) {
-        showToast('Guardado cancelado para evitar crear un folio duplicado.', 'warning');
-        isSubmittingForm = false;
-        return;
-      }
-
-      editingRecordId = existing.id;
-      recordData.id = existing.id;
-    }
-  } else {
-    const conflictingIdx = records.findIndex(record => record.folio === folio && record.id !== editingRecordId);
-    if (conflictingIdx !== -1) {
-      showToast('Ese folio ya pertenece a otra constancia. No se puede duplicar.', 'error');
-      isSubmittingForm = false;
-      return;
-    }
-  }
-
   if (editingRecordId) {
     const idx = records.findIndex(r => r.id === editingRecordId);
     if (idx !== -1) {
@@ -7618,7 +7448,6 @@ async function handleFormSubmit(event) {
     editingRecordId = null;
   } else {
     records.unshift(recordData);
-    editingRecordId = recordData.id;
     showToast(`Constancia ${folio} guardada en bitácora.`);
   }
 
@@ -7628,8 +7457,12 @@ async function handleFormSubmit(event) {
   populateAreaFilter();
   updateEstatusPermissions(isSuperAdmin());
 
-  // Mantener el folio guardado mientras se visualiza o descarga el documento.
-  // El siguiente folio se asigna al volver a iniciar una nueva captura desde el formulario.
+  // Avanzar folio de control al siguiente número libre para evitar duplicados en capturas subsecuentes
+  const nextFolio = generateNextFolio();
+  const folioControlInput = document.getElementById('folioControl');
+  if (folioControlInput) {
+    folioControlInput.value = nextFolio;
+  }
 
   setTimeout(() => {
     isSubmittingForm = false;
@@ -7638,6 +7471,7 @@ async function handleFormSubmit(event) {
   sendToGoogleSheetsWebhook(recordData);
 
   renderDocument(recordData);
+  switchTab('tab-preview', true);
 
   const editingBanner = document.getElementById('editing-folio-banner');
   if (editingBanner) editingBanner.classList.add('hidden');
@@ -8177,7 +8011,6 @@ function ensureCurrentDocumentSaved() {
   if (existingIdx === -1 && folio) {
     existingIdx = records.findIndex(r => r.folio === folio);
   }
-  const isNewRecord = existingIdx === -1;
 
   const estatusVal = document.getElementById('estatus')?.value || 'Generada para Firma';
   const finalEstatus = (editingRecordId && estatusVal === 'Generada para Firma') ? 'Modificación' : estatusVal;
@@ -8277,11 +8110,7 @@ function ensureCurrentDocumentSaved() {
   renderTable();
   populateAreaFilter();
 
-  // La descarga puede llamar a esta función después de Guardar. En ese caso
-  // el registro ya existe y no debe volver a insertarse en Google Sheets.
-  if (isNewRecord) {
-    sendToGoogleSheetsWebhook(recordData);
-  }
+  sendToGoogleSheetsWebhook(recordData);
   return recordData;
 }
 
@@ -8308,37 +8137,11 @@ async function downloadCurrentDocumentPDF(skipValidation = false) {
     }
   }
 
-  const esModoPrueba = Boolean(
-    typeof isSuperAdmin === 'function' && isSuperAdmin() &&
-    document.getElementById('toggleModoPrueba')?.checked
-  );
-
-  if (!esModoPrueba) {
-    const renderedRecordIsSaved = Boolean(
-      currentRenderedRecord &&
-      currentRenderedRecord.id !== 'preview_current' &&
-      records.some(record => record.id === currentRenderedRecord.id)
-    );
-
-    // Verificar primero la bitácora central solo para Admin; usuarios normales usan su historial local y reserveFolio central.
-    if (typeof isSuperAdmin === 'function' && isSuperAdmin()) {
-      const remoteSyncOk = await syncRecordsFromGoogleSheets(false);
-      if (!remoteSyncOk) {
-        if (!renderedRecordIsSaved) {
-          saveDraftToStorage();
-          showToast('PDF bloqueado. La información se conservó como borrador local; intente nuevamente cuando Google Sheets esté disponible.', 'warning');
-          return;
-        }
-        showToast('Google Sheets no está disponible. Se descargará el registro local previamente guardado.', 'warning');
-      }
-    }
-
-    // Persistir automáticamente el registro localmente y en Google Sheets
-    try {
-      ensureCurrentDocumentSaved();
-    } catch (errSave) {
-      console.warn('Advertencia al persistir constancia previa a la descarga:', errSave);
-    }
+  // Persistir automáticamente el registro localmente y en Google Sheets
+  try {
+    ensureCurrentDocumentSaved();
+  } catch (errSave) {
+    console.warn('Advertencia al persistir constancia previa a la descarga:', errSave);
   }
 
   const btn = document.getElementById('btn-download-pdf');
@@ -8348,16 +8151,10 @@ async function downloadCurrentDocumentPDF(skipValidation = false) {
     btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i> Generando PDF...';
   }
 
-  const folioBase = (currentRenderedRecord.folio || 'DIMC').replace(/[/\?%*:|"<>]/g, '_');
-  const folio = esModoPrueba ? `PRUEBA_${folioBase}` : folioBase;
+  const folio = (currentRenderedRecord.folio || 'DIMC').replace(/[/\?%*:|"<>]/g, '_');
   const filename = `Constancia_Cambios_${folio}.pdf`;
 
-  showToast(
-    esModoPrueba
-      ? `Generando PDF en Modo Prueba (${folio}) — no se registrará en bitácora ni en Google Sheets.`
-      : `Generando PDF oficial (${folio})...`,
-    'info'
-  );
+  showToast(`Generando PDF oficial (${folio})...`, 'info');
 
   try {
     // 1. Intentar con el servidor local Word COM (probando ruta relativa y localhost:8000)
@@ -8436,7 +8233,7 @@ async function generateClientSidePDF(element, filename) {
   // Márgenes calibrados: Arriba: 6mm, Izquierda: 15mm, Abajo: 6mm, Derecha: 15mm
   // Proporciona máxima holgura vertical para que los cargos y puestos de las firmas inferiores nunca se corten.
   const opt = {
-    margin: [8, 15, 8, 15],
+    margin: [6, 15, 6, 15],
     filename: filename,
     image: { type: 'jpeg', quality: 0.98 },
     html2canvas: {
@@ -8827,6 +8624,9 @@ function renderTable() {
             <button onclick="downloadPDFForRecord('${r.id}')" title="Descargar PDF Oficial" class="p-1.5 rounded-md hover:bg-red-50 text-red-600 hover:text-red-800 transition">
               <i class="fa-solid fa-file-pdf"></i>
             </button>
+            <button onclick="downloadDOCXForRecord('${r.id}')" title="Descargar Word (.docx) Oficial" class="p-1.5 rounded-md hover:bg-blue-50 text-blue-600 hover:text-blue-800 transition">
+              <i class="fa-solid fa-file-word"></i>
+            </button>
             <button onclick="viewRecord('${r.id}')" title="Ver con Layout Activo" class="p-1.5 rounded-md hover:bg-rose-50 text-segey-700 hover:text-segey-900 transition">
               <i class="fa-solid fa-eye"></i>
             </button>
@@ -8964,7 +8764,7 @@ function abrirModalEliminarSeleccionados() {
   const count = selectedRecordIds.size;
   countEl.textContent = `${count} constancia${count > 1 ? 's' : ''}`;
   if (btnConfirm) {
-    btnConfirm.innerHTML = `<i class="fa-solid fa-ban"></i> Sí, Marcar como Anuladas (${count})`;
+    btnConfirm.innerHTML = `<i class="fa-solid fa-trash-can"></i> Sí, Eliminar Definitivamente (${count})`;
   }
 
   // Obtener y listar registros seleccionados
@@ -8995,25 +8795,15 @@ function cerrarModalEliminarSeleccionados() {
   if (modal) modal.classList.add('hidden');
 }
 
-async function confirmarBorradoDefinitivo() {
+function confirmarBorradoDefinitivo() {
   if (selectedRecordIds.size === 0) return;
 
   const count = selectedRecordIds.size;
-  const recordsToDelete = records.filter(r => selectedRecordIds.has(r.id));
-  const foliosToDelete = recordsToDelete.map(record => record.folio).filter(Boolean);
-
-  // No borrar físicamente: conservar trazabilidad y marcar los folios como anulados.
-  const fechaEliminacion = new Date().toISOString();
-  recordsToDelete.forEach(record => {
-    record.estatusAnterior = record.estatus || 'Generada para Firma';
-    record.estatus = 'Inactivo';
-    record.motivoInactivacion = 'ELIMINADO desde Bitácora y Control; folio conservado para trazabilidad.';
-    record.fechaInactivacion = fechaEliminacion;
-  });
-  syncDeletedFoliosToGoogleSheets(foliosToDelete);
+  // Filtrar y eliminar permanentemente del array de registros
+  records = records.filter(r => !selectedRecordIds.has(r.id));
   selectedRecordIds.clear();
 
-  // Guardar en almacenamiento local.
+  // Guardar en almacenamiento local y en disco server.py
   saveRecordsToStorage();
 
   // Cerrar modal y refrescar vista
@@ -9022,7 +8812,7 @@ async function confirmarBorradoDefinitivo() {
   updateStats();
   populateAreaFilter();
 
-  showToast(`Se marcaron ${count} constancia(s) como ELIMINADO; el folio se conserva y no se reutilizará.`, 'success');
+  showToast(`¡Se eliminaron definitivamente ${count} constancia(s) de la bitácora institucional!`, 'success');
 }
 
 window.handleRecordCheckboxChange = handleRecordCheckboxChange;
@@ -9617,11 +9407,6 @@ function confirmarInactivacionConMotivo() {
   record.motivoInactivacion = motivo;
   record.fechaInactivacion = new Date().toISOString();
 
-  syncDeletedFoliosToGoogleSheets(
-    [record.folio],
-    `INACTIVO desde Bitácora y Control: ${motivo}`
-  );
-
   saveRecordsToStorage();
   closeInactivarModal();
   renderTable();
@@ -9804,21 +9589,6 @@ function showDetailsModal(id) {
 
 function closeDetailsModal() {
   document.getElementById('modal-details').classList.add('hidden');
-}
-
-function confirmarNuevoFormato() {
-  const hayDatos = [
-    'nuevaDenominacion', 'nuevoNombre', 'justificacion',
-    'titularUnidad1Nombre', 'titularUnidad2Nombre', 'titularAreaNombre', 'observaciones'
-  ].some(id => (document.getElementById(id)?.value || '').trim() !== '');
-
-  if (hayDatos) {
-    if (!confirm('¿Desea iniciar un Nuevo Formato?\n\nSe limpiarán todos los campos capturados actualmente y se asignará el siguiente folio disponible.')) {
-      return;
-    }
-  }
-  resetForm();
-  showToast('Nuevo formato listo con el siguiente folio asignado.', 'info');
 }
 
 function resetForm() {
@@ -10236,42 +10006,6 @@ function sendToGoogleSheetsWebhook(recordData) {
   });
 }
 
-async function reserveCentralFolio() {
-  const webhook = localStorage.getItem(WEBHOOK_KEY) || DEFAULT_WEBHOOK_URL;
-  if (!webhook) return null;
-
-  try {
-    const token = BITACORA_API_TOKEN;
-    const year = new Date().getFullYear();
-    const url = `${webhook}?action=reserveFolio&token=${encodeURIComponent(token)}&year=${year}&t=${Date.now()}`;
-    const response = await fetch(url, { cache: 'no-store' });
-    const result = await response.json();
-    return result && result.status === 'success' && result.folio ? result.folio : null;
-  } catch (error) {
-    console.error('No se pudo reservar un folio central:', error);
-    return null;
-  }
-}
-
-function syncDeletedFoliosToGoogleSheets(folios, motivo) {
-  const webhook = localStorage.getItem(WEBHOOK_KEY) || DEFAULT_WEBHOOK_URL;
-  if (!webhook || !Array.isArray(folios) || folios.length === 0) return;
-
-  const payload = {
-    action: 'deleteRecords',
-    token: BITACORA_API_TOKEN,
-    folios,
-    motivo: motivo || 'ELIMINADO desde Bitácora y Control; folio conservado para trazabilidad.'
-  };
-
-  fetch(webhook, {
-    method: 'POST',
-    mode: 'no-cors',
-    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify(payload)
-  }).catch(error => console.error('No se pudieron sincronizar folios eliminados:', error));
-}
-
 function getInitialSampleRecords() {
   return [
     {
@@ -10623,15 +10357,15 @@ function guardarCorreosNotificacion() {
 let isSyncingGSheets = false;
 
 async function syncRecordsFromGoogleSheets(forceToast = false) {
-  if (isSyncingGSheets) return false;
+  if (isSyncingGSheets) return;
 
   // Acceso institucional universal para sincronización de bitácora y folios
-  const token = sessionStorage.getItem(AUTH_TOKEN_KEY) || BITACORA_API_TOKEN;
+  const token = localStorage.getItem(AUTH_TOKEN_KEY) || BITACORA_API_TOKEN;
 
   const webhook = localStorage.getItem(WEBHOOK_KEY) || DEFAULT_WEBHOOK_URL;
   if (!webhook) {
     if (forceToast) showToast('Configure primero la URL del Webhook de Google Sheets.', 'error');
-    return false;
+    return;
   }
 
   isSyncingGSheets = true;
@@ -10644,13 +10378,6 @@ async function syncRecordsFromGoogleSheets(forceToast = false) {
     const result = await resp.json();
 
     if (result && result.status === 'success' && Array.isArray(result.records)) {
-      // Para usuarios no-Admin: mantener únicamente los folios locales en "Buscar folios"
-      // (sin mezclar folios de otros usuarios/sesiones en localStorage ni en la tabla).
-      if (typeof isSuperAdmin === 'function' && !isSuperAdmin()) {
-        if (forceToast) showToast('Mostrando únicamente los folios guardados en este navegador.', 'info');
-        return true;
-      }
-
       let agregados = 0;
       let actualizados = 0;
 
@@ -10680,11 +10407,11 @@ async function syncRecordsFromGoogleSheets(forceToast = false) {
       renderTable();
       updateRegistrySidebarBadges();
 
-      // Conservar el folio actual durante la sincronización. El siguiente folio
-      // se asigna al iniciar una nueva captura, no durante una descarga.
+      // Si el folio actual en el formulario ya existe en los registros remotos sincronizados,
+      // avanzar automáticamente al siguiente folio libre para evitar colisiones
       const folioInput = document.getElementById('folioControl');
       if (folioInput && !editingRecordId) {
-        if (!folioInput.value) {
+        if (!folioInput.value || records.some(r => r.folio === folioInput.value)) {
           folioInput.value = generateNextFolio();
         }
       }
@@ -10693,24 +10420,19 @@ async function syncRecordsFromGoogleSheets(forceToast = false) {
         showToast(`Sincronización completada: ${agregados} nuevos folios, ${actualizados} actualizados.`);
       }
       console.log(`Google Sheets Sync: ${agregados} agregados, ${actualizados} actualizados.`);
-      return true;
     } else if (result && result.status === 'error') {
       console.warn('Bitácora remota protegida:', result.message);
       if (forceToast) {
         showToast(result.message || 'Acceso restringido a la bitácora.', 'warning');
       }
-      return false;
     } else if (forceToast) {
       showToast('Sincronización completada. No hay registros adicionales.');
-      return true;
     }
-    return false;
   } catch (err) {
     console.warn('Sincronización con Google Sheets no disponible:', err);
     if (forceToast) {
       showToast('No se pudo conectar con Google Sheets en este momento.', 'error');
     }
-    return false;
   } finally {
     isSyncingGSheets = false;
     if (syncIcon) syncIcon.classList.remove('fa-spin');
@@ -11501,21 +11223,12 @@ function checkDraftOnLoad() {
   } catch (e) {}
 }
 
-async function restaurarBorrador() {
+function restaurarBorrador() {
   try {
     const raw = localStorage.getItem(AUTOSAVE_DRAFT_KEY);
     if (!raw) return;
     const draft = JSON.parse(raw);
     if (!draft || !draft.data) return;
-
-    const remoteSyncOk = await syncRecordsFromGoogleSheets(false);
-    if (remoteSyncOk && draft.data.folio && records.some(record => record.folio === draft.data.folio)) {
-      const folioAnterior = draft.data.folio;
-      draft.data.folio = generateNextFolio();
-      showToast(`El folio ${folioAnterior} ya fue ocupado. Se asignó ${draft.data.folio} al borrador.`, 'warning');
-    } else if (!remoteSyncOk) {
-      showToast('Borrador restaurado localmente. Debe sincronizar Google Sheets antes de guardarlo.', 'warning');
-    }
 
     loadRecordIntoForm(draft.data);
 
@@ -11540,7 +11253,6 @@ function descartarBorrador() {
 
 function loadRecordIntoForm(d) {
   if (!d) return;
-  if (d.folio) document.getElementById('folioControl').value = d.folio;
   if (d.areaNotificadora) setAreaNotificadoraValue(d.areaNotificadora);
   if (d.responsableCaptura) setResponsableCapturaValue(d.responsableCaptura);
   if (d.municipio) document.getElementById('municipio').value = d.municipio;
@@ -11745,4 +11457,41 @@ function descargarReporteEjecutivoPDF() {
   html2pdf().set(opt).from(elemento).save().then(() => {
     showToast('¡Reporte Ejecutivo PDF descargado correctamente!');
   });
+}
+
+
+function toggleRegistrySidebar() {
+  const sidebar = document.getElementById('registry-sidebar');
+  const mainContent = document.getElementById('registry-main-content');
+  const showBtnWrap = document.getElementById('btn-show-registry-sidebar-wrap');
+  if (!sidebar || !mainContent || !showBtnWrap) return;
+
+  const isHidden = sidebar.classList.toggle('hidden');
+  if (isHidden) {
+    mainContent.classList.remove('lg:col-span-9');
+    mainContent.classList.add('lg:col-span-12');
+    showBtnWrap.classList.remove('hidden');
+  } else {
+    mainContent.classList.remove('lg:col-span-12');
+    mainContent.classList.add('lg:col-span-9');
+    showBtnWrap.classList.add('hidden');
+  }
+}
+
+
+function clearRegistryFilters() {
+  const filterIds = [
+    'filter-search',
+    'filter-area',
+    'filter-movimiento',
+    'filter-semaforo',
+    'filter-estatus'
+  ];
+  filterIds.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+  if (typeof renderTable === 'function') {
+    renderTable();
+  }
 }
